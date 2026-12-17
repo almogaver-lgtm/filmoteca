@@ -116,6 +116,8 @@ def action(op):
      for j in d['ids']:
       z=imgs[j];out=finish(warp(get(j),z['q'],z['k']))
       (root/('final-'+j+'.jpg')).write_bytes(c.imencode('.jpg',out,[1,93])[1].tobytes())
+      target=root/'Cataleg';target.mkdir(exist_ok=True)
+      shutil.copyfile(root/('final-'+j+'.jpg'),target/(key+'-'+j+'.jpg'))
      d['done']=datetime.datetime.now().isoformat(timespec='seconds');sync()
   save();return dict(msg='Desat')
  except Exception:
