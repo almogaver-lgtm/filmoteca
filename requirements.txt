@@ -1,0 +1,11 @@
+flask>=3,<4
+opencv-python>=4.10
+numpy
+rapidocr_onnxruntime==1.4.4
+zxing-cpp
+Pillow
+rapidfuzz
+
+requests
+gunicorn
+flask-cors
