@@ -167,30 +167,98 @@ async function loadOcr(){
  return ocrScript
 }
 const ocrLines=text=>String(text||'').split(/\r?\n/).map(x=>x.trim()).filter(x=>/[\p{L}\p{N}]{2,}/u.test(x)).slice(0,100)
-function ocrTitle(lines){
- return lines.find(l=>l.length>=4&&l.length<=75&&/\p{L}{3}/u.test(l)&&!/^(?:VHS|DVD|PAL|VIDEO|DOLBY|STEREO|WARNER|COLUMBIA|COPYRIGHT)\b/i.test(l)&&!/^\d/.test(l))||''
+const cleanOcrWord=v=>v.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'')
+function ocrLayout(tsv){
+ const grouped=new Map()
+ for(const row of String(tsv||'').split('\n')){
+ const [level,page,block,para,line,_word,x,y,w,h,conf,...rest]=row.split('\t')
+ if(level!=='5')continue
+ const txt=cleanOcrWord(rest.join('\t').trim())
+ if(!txt)continue
+ const key=[page,block,para,line].join(':')
+ if(!grouped.has(key))grouped.set(key,[])
+ grouped.get(key).push({txt,x:+x,y:+y,w:+w,h:+h,conf:+conf})
+ }
+ return [...grouped.values()].map(parts=>{
+ parts.sort((p,q)=>p.x-q.x)
+ return {parts,text:parts.map(p=>p.txt).join(' '),x:parts[0].x,y:Math.min(...parts.map(p=>p.y)),
+ w:parts.at(-1).x+parts.at(-1).w-parts[0].x,h:Math.max(...parts.map(p=>p.h)),
+ confidence:parts.reduce((n,p)=>n+p.conf,0)/parts.length}
+ }).sort((p,q)=>p.y-q.y)
 }
-function acceptOcr(a,i){const d=s.cards[a],x=s.images[i];if(d?.done||!d?.ids.includes(i)||d.fields[0].trim())return
- d.fields[0]=ocrTitle(x.lines||[]);save();draw()
+function coverTitle(rows,w,h){
+ const candidates=rows.filter(l=>l.confidence>=69&&l.h>=h*.028&&l.w>=w*.16&&
+ l.text.length>=4&&l.text.length<=80&&/\p{L}{4}/u.test(l.text)&&
+ !/^(?:VHS|DVD|PAL|VIDEO|DOLBY|STEREO|COPYRIGHT|WARNER|COLUMBIA)\b/i.test(l.text))
+ candidates.sort((a,b)=>(b.h*(.6+b.w/w)*b.confidence)-(a.h*(.6+a.w/w)*a.confidence))
+ return candidates[0]?.text||''
 }
-async function scanOcr(a,x){
+function alignedCredits(rows,w){
+ const names=rows.filter(l=>l.parts.length>=2&&l.parts.length<=4&&l.parts.every(p=>/^\p{L}{3,}$/u.test(p.txt)))
+ for(let i=0;i<names.length-1;i++){
+ const a=names[i],b=names[i+1]
+ if(a.parts.length!==b.parts.length||b.y-a.y>3*Math.max(a.h,b.h)||b.y-a.y<Math.min(a.h,b.h)*.4||b.confidence<78||a.confidence<50)continue
+ if(a.parts.every((p,j)=>Math.abs(p.x+p.w/2-(b.parts[j].x+b.parts[j].w/2))<.075*w)){
+ return a.parts.map((p,j)=>p.txt+' '+b.parts[j].txt).join(', ')
+ }
+ }
+ return ''
+}
+function forOcr(img,zone,polarity){
+ const x=Math.round(img.width*zone.x),y=Math.round(img.height*zone.y)
+ const iw=Math.max(1,Math.round(img.width*zone.w)),ih=Math.max(1,Math.round(img.height*zone.h))
+ const factor=Math.min(1.55,2100/Math.max(iw,ih))
+ const w=Math.max(1,Math.round(iw*factor)),h=Math.max(1,Math.round(ih*factor))
+ const a=canvas(w+28,h+28),ctx=a.getContext('2d',{willReadFrequently:true})
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,a.width,a.height);ctx.imageSmoothingQuality='high'
+ ctx.drawImage(img,x,y,iw,ih,14,14,w,h)
+ const frame=ctx.getImageData(14,14,w,h),d=frame.data,hist=new Uint32Array(256)
+ for(let i=0;i<d.length;i+=4){const g=polarity==='auto'?d[i+1]:Math.round(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2]);hist[g]++;d[i]=g}
+ const val=p=>{let n=0,j=0;while(j<255&&(n+=hist[j])<p*w*h)j++;return j}
+ const lo=val(.015),hi=val(.988),inverted=polarity==='auto'&&val(.50)<128
+ for(let i=0;i<d.length;i+=4){
+ const v=255*(d[i]-lo)/Math.max(28,hi-lo)
+ d[i]=d[i+1]=d[i+2]=inverted?255-v:v
+ }
+ ctx.putImageData(frame,14,14);return a
+}
+const wholeZone={x:0,y:0,w:1,h:1},creditZone={x:.026,y:.024,w:.948,h:.172}
+function acceptOcr(a,i,n){
+ const d=s.cards[a],x=s.images[i]
+ if(d?.done||!d?.ids.includes(i)||d.fields[n].trim()||![0,2].includes(n))return
+ d.fields[n]=(n===0?x.ocrTitle:x.ocrCast)||'';save();draw()
+}
+async function scanOcr(a,x,deep=false){
  try{
  const lib=await loadOcr()
  if(!worker){
  const starting=lib.createWorker(['spa','eng'],1,{workerPath:ocrLibrary+'worker.min.js',cacheMethod:'none'})
  try{worker=await ocrTimeout(starting,65000)}catch(e){starting.then(w=>w.terminate()).catch(()=>{});throw e}
  }
- await ocrTimeout(worker.setParameters({tessedit_pageseg_mode:lib.PSM.SPARSE_TEXT}),10000)
- let best={lines:[],confidence:0}
- for(const input of [()=>render(a,x.q,x.k,true),()=>resize(a,1900)]){
- const {data}=await ocrTimeout(worker.recognize(input(),{rotateAuto:true}),45000)
- const lines=ocrLines(data.text),confidence=Number(data.confidence)||0
- if(lines.length&&(!best.lines.length||confidence>best.confidence))best={lines,confidence}
- if(lines.some(l=>/\p{L}{3}/u.test(l))&&confidence>=55)break
+ const scan=async(input,mode,rotateAuto=false)=>{
+ await ocrTimeout(worker.setParameters({tessedit_pageseg_mode:mode}),10000)
+ const {data}=await ocrTimeout(worker.recognize(input,{rotateAuto},{text:true,tsv:true}),45000)
+ return {rows:ocrLayout(data.tsv),lines:ocrLines(data.text),confidence:Number(data.confidence)||0}
  }
- return {lines:best.lines,ocrState:best.lines.length?'ok':'empty'}
+ const cropped=render(a,x.q,x.k,true),aspect=cropped.width/cropped.height
+ const cover=aspect>=.44&&aspect<=.88&&(x.ok||x.q.some(([u,v])=>u>2&&u<a.width-3&&v>2&&v<a.height-3))
+ const art=forOcr(cropped,wholeZone,'gray'),attempt=await scan(art,lib.PSM.SPARSE_TEXT,!cover)
+ let best=attempt
+ let title=coverTitle(attempt.rows,art.width,art.height),cast=''
+ if(!title||!attempt.lines.length){
+ const alt=forOcr(cropped,wholeZone,'auto'),retry=await scan(alt,lib.PSM.SPARSE_TEXT,!cover)
+ title||=coverTitle(retry.rows,alt.width,alt.height)
+ if(retry.lines.length&&(!best.lines.length||retry.confidence>best.confidence))best=retry
+ }
+ if(!best.lines.length)best=await scan(resize(a,1900),lib.PSM.SPARSE_TEXT,true)
+ if(deep&&cover){
+ const head=forOcr(cropped,creditZone,'auto'),credits=await scan(head,lib.PSM.SINGLE_BLOCK)
+ cast=alignedCredits(credits.rows,head.width)
+ if(cast&&cast.includes(title)&&title)title=''
+ }
+ return {lines:best.lines,ocrTitle:title,ocrCast:cast,ocrState:best.lines.length?'ok':'empty'}
  }catch(e){console.warn('Filmoteca OCR',e);if(worker){Promise.resolve(worker.terminate()).catch(()=>{});worker=null}
- return {lines:[],ocrState:'error'}}
+ return {lines:[],ocrTitle:'',ocrCast:'',ocrState:'error'}}
 }
 async function readPhoto(a,i){
  if(busy||uploading||!db||!s.cards[a]?.ids.includes(i))return
@@ -198,7 +266,7 @@ async function readPhoto(a,i){
  let result
  try{
  await lock()
- const x=s.images[i];result=await scanOcr(await source(i),x)
+ const x=s.images[i];result=await scanOcr(await source(i),x,true)
  if(result.ocrState!=='ok'&&x.ocrState==='ok')return
  Object.assign(x,result);await save()
  }catch(e){console.warn(e);result={ocrState:'error'}}
@@ -250,7 +318,7 @@ async function batch(fs=[]){
 async function blob(path){let i=path.split('/')[2].split('?')[0];return URL.createObjectURL(await get(path.endsWith('?raw')?'raw':'final',i))}
 async function act(op,a,i,extra={}){
  let d=s.cards[a],x=s.images[i]
- if(op=='crop'){let out=render(await source(i),extra.q,extra.k);await put('final',i,await jpeg(out));Object.assign(x,extra,{ok:true,sent:false,driveSaved:false})}
+ if(op=='crop'){let out=render(await source(i),extra.q,extra.k);await put('final',i,await jpeg(out));Object.assign(x,extra,{ok:true,sent:false,driveSaved:false,lines:[],ocrState:'',ocrTitle:'',ocrCast:''})}
  if(op=='done')d.done=new Date().toISOString()
  if(op=='edit')delete d.done
  if(op=='front'){d.ids.splice(d.ids.indexOf(i),1);d.ids.unshift(i)}
@@ -313,7 +381,7 @@ return `<article><figure><img loading=lazy data-path="${url(i)}"><div class=row>
 ${mode?'':`<button onclick="crop(${args})">Retalla i gira</button> <button onclick="act('front',${args})">Fes portada</button><div class=row><select onchange="if(this.value)act('move',${args},{dest:this.value=='new'?'':this.value})"><option value="">Mou aquesta foto…</option>${d.ids.length>1?'<option value=new>Separa en fitxa nova</option>':''}${all.filter(([b,e])=>b!=a&&!e.done).map(([b,e])=>'<option value="'+b+'">'+esc(e.fields[0]||b)+'</option>').join('')}</select></div>`}</figure>
 <aside><button onclick="get('final','${i}').then(b=>download(b,'${i}.jpg'))">Baixa JPEG</button> <small>REF. ${a} · ${d.ids.length} FOTOS</small><p style="color:#a44920">${mode?'':(d.ids.some(j=>s.images[j].guess)?'Parella proposada per ordre. ':'')+(d.ids.some(j=>!s.images[j].ok)?'Revisa les cantonades.':'')}</p>
 ${['Títol','Format · VHS / DVD','Actors','EAN','ISBN','Referència de l’edició','Notes'].map((l,n)=>`<label>${l}<input ${mode?'readonly':''} value="${esc(d.fields[n])}" oninput="s.cards['${a}'].fields[${n}]=this.value;save()"></label>`).join('')}
-<details id="ocr-${a}"><summary>Text de la foto · ${lines.length?'llegit':x.ocrState==='empty'?'sense text llegible':x.ocrState==='error'||x.lines?.includes('OCR no disponible')?'lector no disponible':'pendent'}</summary><p style="white-space:pre-wrap">${esc(lines.join('\n'))}</p>${!d.done&&!d.fields[0].trim()&&ocrTitle(lines)?`<button onclick="acceptOcr(${args})">Proposa: ${esc(ocrTitle(lines))}</button>`:''}</details>
+<details id="ocr-${a}"><summary>Text de la foto · ${lines.length?'llegit':x.ocrState==='empty'?'sense text llegible':x.ocrState==='error'||x.lines?.includes('OCR no disponible')?'lector no disponible':'pendent'}</summary>${!d.done&&!d.fields[0].trim()&&x.ocrTitle?`<button onclick="acceptOcr(${args},0)">Títol: ${esc(x.ocrTitle)}</button>`:''} ${!d.done&&!d.fields[2].trim()&&x.ocrCast?`<button onclick="acceptOcr(${args},2)">Actors: ${esc(x.ocrCast)}</button>`:''}<p style="white-space:pre-wrap">${esc(lines.join('\n'))}</p></details>
 <button onclick="readPhoto(${args})">🔎 ${lines.length?'Torna a llegir':'Llegeix aquesta foto'}</button>
 <button class=main onclick="act('${mode?'edit':'done'}',${args})">${mode?'Torna a obrir':'Valida i desa'}</button> ${mode?'':`<button onclick="act('save',${args})">Desa esborrany</button>`}</aside></article>`}).join('');document.querySelectorAll('img[data-path]').forEach(el=>observer.observe(el))}
 async function crop(a,i){key=a;selectedPhoto=i;$('spineHint').textContent='';let x=s.images[i];q=structuredClone(x.q);k=x.k;turn.textContent=k*90+'° ↶';im.onload=()=>{URL.revokeObjectURL(im.src);cv.width=im.width;cv.height=im.height;paint();editor.showModal()};im.src=URL.createObjectURL(await jpeg(resize(await source(i),850)))}
