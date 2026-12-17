@@ -1,5 +1,10 @@
-# Filmoteca · versió de prova
-Publica docs des de main a GitHub Pages. També es pot servir la interfície directament des de l’arrel del servidor.
-Desplega Dockerfile en un servei HTTPS al port 8080 amb volum persistent privat a /data. Mantén una sola instància i un sol worker. Fes còpies del volum, que conté fotos i esborranys. No hi ha migració automàtica de la versió local.
-Configura WEB_ORIGIN=https://almogaver-lgtm.github.io i APP_TOKEN generat amb openssl rand -hex 32 com a secret del servidor. Introdueix només l’origen HTTPS del servidor de confiança i la clau a la pantalla de connexió. És una aplicació personal amb clau compartida. Evita editar alhora des de dos dispositius.
-Per activar Drive, habilita Drive API i configura CLIENT_ID i CLIENT_SECRET OAuth. Amb cada compte autoritza l’aplicació amb accés offline i abast drive.file. Crea una carpeta buida amb la mateixa aplicació OAuth per a cada compte. Configura LOG_TOKEN i PHOTOS_TOKEN amb els respectius refresh tokens, LOG_FOLDER i PHOTOS_FOLDER amb els ID de carpeta, LOG_EMAIL i PHOTOS_EMAIL amb els correus. No publiquis aquests valors. Sense tokens es desa al volum. La sincronització és unidireccional i reemplaça el CSV de destinació. No editeu el CSV externament. Només s’envien les fotos processades validades. En cas d’error torna a sincronitzar. La connexió OAuth inicial és externa i encara no s’ha provat contra Drive.
+# Filmoteca
+[Obre la web](https://almogaver-lgtm.github.io/filmoteca/)
+
+GitHub Pages publica docs des de main. Aquesta versió funciona al navegador. Els fitxers Python i Docker de l’arrel corresponen a la versió anterior.
+
+## Lots
+Fotografia cada caixa centrada sobre un fons llis i contrastat. Mantén visibles les quatre vores. Importa les fotos ordenades per nom i espera que es desin els originals. Deixa la pestanya visible amb el dispositiu endollat i sense suspensió. Si s’interromp, obre la web al mateix navegador i prem Reprèn. Conserva els originals. La cua, les fitxes i els JPEG ocupen espai local a IndexedDB i es poden perdre si esborres les dades del lloc. Utilitza una sola pestanya. L’OCR opcional descarrega Tesseract.js i el model castellà. Cal revisar els camps i l’orientació. Per agrupar dues cares, mou la segona a la fitxa de la primera.
+
+## Drive opcional
+Activa Drive API i configura un client OAuth web de Google Cloud amb origen https://almogaver-lgtm.github.io i abast drive.file. Si el projecte està en proves, afegeix els dos comptes com a usuaris de prova. Introdueix només l’identificador públic a Destinacions. Connecta comptes diferents per al registre i per a fotos. Les autoritzacions duren una sessió limitada i es mantenen en memòria. Sincronitza després de reconnectar si cal. El lot intenta sincronitzar al final. Els JPEG amb detecció satisfactòria o corregits s’envien a l’arrel de Drive. El CSV per navegador inclou també les fitxes pendents. No es fusionen dades de diferents dispositius. La integració amb Google requereix configuració i proves reals.
