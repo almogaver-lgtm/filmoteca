@@ -3,43 +3,169 @@
 *{box-sizing:border-box}body{margin:auto;max-width:1220px;padding:3vw;background:#f6f4ee;color:#192f2d;font:15px/1.5 system-ui}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #bec7c1;padding-bottom:18px}h1{font:normal 44px Georgia;margin:0;letter-spacing:-2px}small,label{font-size:12px;font-weight:600;letter-spacing:.04em}button,select,input{font:inherit;border:1px solid #c9d0ca;background:white;color:inherit;padding:10px 14px;border-radius:9px;max-width:100%}button,summary,select{cursor:pointer}button:hover,button.active{border-color:#177460;background:#e1eee6}button.main{background:#154e43;color:white}button.main:hover{background:#28695b}input{display:block;width:100%;margin:4px 0 11px;font-size:15px;font-weight:400}nav,details{margin:18px 0}article,details{background:#fff;border-radius:18px;padding:22px;margin-bottom:20px}article{display:grid;grid-template-columns:1fr 1.2fr;gap:26px}img{width:100%;display:block;border-radius:9px}figure{margin:0;min-width:0}.thumb{width:64px;padding:3px}aside{min-width:0;overflow-wrap:anywhere}.row{margin:10px 0}.row label{flex:1;min-width:120px}article details{padding:0}summary{font-weight:600}output{color:#943b18;white-space:pre-line}canvas{width:100%;touch-action:none}dialog{border:none;border-radius:16px;width:min(760px,94vw)}dialog::backdrop{background:#102320ad}#drop{border:1px dashed #829e91;padding:25px;text-align:center;border-radius:14px;margin-top:24px}#list:empty:after{content:'Cap fitxa en aquesta vista.'}select{max-width:210px}progress{accent-color:#196655} @media(max-width:710px){article{grid-template-columns:1fr}h1{font-size:36px}}
 </style>
 <header><h1>Filmoteca<span style="color:#cb6030">.</span></h1><small id=count></small><button onclick="settings.open=!settings.open">Destinacions ⚙</button></header>
-<details open id=settings><summary>Connexió privada</summary><label>Servidor HTTPS<input type=url id=server></label><label>Clau de Filmoteca<input type=password id=secret></label><button onclick="connect()">Entra</button> <button onclick="run('sync',{})">Sincronitza</button> <button onclick="downloadCSV()">Baixa CSV</button><p id=local></p></details>
+<details id=settings><summary>Google Drive · opcional</summary><label>Identificador de client OAuth web<input id=client placeholder="…apps.googleusercontent.com"></label>
+<button onclick="login('photos')" id=photos>Connecta el compte de fotos</button> <button onclick="login('log')" id=log>Connecta el registre personal</button>
+<p>Només es pugen JPEG processats amb retall detectat o corregit i un CSV per navegador. Si caduca l’accés, reconnecta i prem Sincronitza. Els originals es queden aquí.</p></details>
+<p>Deixa aquesta pestanya visible i el dispositiu endollat. No esborris les dades del navegador. Conserva els originals.</p>
+<div class=row><button onclick="paused=true">Pausa</button><button onclick="batch()">Reprèn</button><button onclick="download(csv(),'Filmoteca.csv')">Baixa CSV</button><label><input id=ocr type=checkbox style="display:inline;width:auto"> Llegir text · més lent</label><small id=awake></small></div>
 <div id=drop><input hidden style="display:none" type=file multiple accept="image/*" id=files onchange="batch(this.files)"><button class=main onclick="files.click()">＋ Importa un lot</button> &nbsp; o arrossega aquí les fotos en ordre de captura</div>
-<nav><button id=pending onclick="mode=false;draw()">Per revisar</button><button id=ready onclick="mode=true;draw()">Catàleg</button><input style="width:190px;margin:0" placeholder="Cerca títol, EAN…" id=search oninput="draw()"><button onclick="run('sync',{})">Sincronitza</button></nav>
+<nav><button id=pending onclick="mode=false;draw()">Per revisar</button><button id=ready onclick="mode=true;draw()">Catàleg</button><input style="width:190px;margin:0" placeholder="Cerca títol, EAN…" id=search oninput="draw()"><button onclick="sync()">Sincronitza</button></nav>
 <output id=statusline></output><main id=list></main>
-<dialog id=editor><b>Arrossega els quatre punts fins a les cantonades</b><canvas id=cv></canvas><div class=row><button onclick="k=(k+1)%4;turn.textContent=k*90+'° ↶' " id=turn></button><button onclick="editor.close()">Cancel·la</button><button class=main onclick="editor.close();act('crop',key,id,{q,k})">Aplica</button></div></dialog>
-<script>
-let s,mode=false,sel={},key,id,q,k,im=new Image(),ctx=cv.getContext('2d'),drag=-1
+<dialog id=editor><b>Arrossega els quatre punts fins a les cantonades</b><canvas id=cv></canvas><div class=row><button onclick="k=(k+1)%4;turn.textContent=k*90+'° ↶' " id=turn></button><button onclick="editor.close()">Cancel·la</button><button class=main onclick="editor.close();act('crop',key,selectedPhoto,{q,k})">Aplica</button></div></dialog>
+<script async src="https://accounts.google.com/gsi/client"></script><script async src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script><script>
+let s,mode=false,sel={},key,selectedPhoto,q,k,im=new Image(),ctx=cv.getContext('2d'),drag=-1
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
-let api,auth
-server.value=localStorage.filmAPI||(location.hostname.endsWith('github.io')?'':location.origin)
-function req(path,opts={}){return fetch(api+path,{...opts,redirect:'error',headers:{...opts.headers,Authorization:'Bearer '+auth}})}
-async function connect(){try{let u=new URL(server.value);if(u.protocol!='https:'&&u.hostname!='localhost')throw Error('Cal HTTPS');api=u.origin;auth=secret.value;await load();localStorage.filmAPI=api;secret.value='';settings.open=false}catch(e){statusline.textContent=e}}
-async function load(){let r=await req('/state');if(!r.ok)throw Error('Comprova la clau i el servidor');s=await r.json();draw()}
-async function blob(path){let r=await req(path);if(!r.ok)throw Error('Fitxer no disponible');return URL.createObjectURL(await r.blob())}
-async function downloadCSV(){try{let a=document.createElement('a');a.href=await blob('/csv');a.download='Filmoteca.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}catch(e){statusline.textContent=e}}
 let observer=new IntersectionObserver(entries=>entries.forEach(async e=>{if(!e.isIntersecting)return;let el=e.target;observer.unobserve(el);try{let src=await blob(el.dataset.path);el.onload=()=>URL.revokeObjectURL(src);el.src=src}catch{el.alt='No disponible'}}))
-async function post(op,data){let r=await req('/'+op,{method:'POST',headers:{'X-Film':'1','Content-Type':op=='import'?'application/octet-stream':'application/json'},body:op=='import'?data:JSON.stringify(data)});if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||r.status);return (await r.json()).msg}
-async function run(op,data){try{statusline.textContent=await post(op,data);await load()}catch(e){statusline.textContent=e;alert(e)}}
+const $=i=>document.getElementById(i)
+let db,busy=false,wake,worker,paused=false,uploading=false
+s={cards:{},images:{}}
+function tx(store,op,...args){return new Promise((ok,no)=>{
+ let t=db.transaction(store,op=='get'||op=='getAllKeys'?'readonly':'readwrite'),r=t.objectStore(store)[op](...args)
+ t.oncomplete=()=>ok(r.result);t.onabort=()=>no(t.error)
+})}
+const get=(store,i)=>tx(store,'get',i),put=(store,i,x)=>tx(store,'put',x,i),save=()=>put('meta','state',s)
+const note=m=>$('statusline').textContent=m
+function canvas(w,h){let a=document.createElement('canvas');a.width=w;a.height=h;return a}
+function resize(img,max){let z=Math.min(1,max/Math.max(img.width,img.height)),a=canvas(Math.round(img.width*z),Math.round(img.height*z));a.getContext('2d').drawImage(img,0,0,a.width,a.height);return a}
+const jpeg=a=>new Promise((yes,no)=>a.toBlob(b=>b?yes(b):no(Error('JPEG')),'image/jpeg',.93))
+function corners(a){
+ let b=resize(a,480),w=b.width,h=b.height,d=b.getContext('2d').getImageData(0,0,w,h).data
+ let bg=[0,1,2].map(c=>{let v=[];for(let i=0;i<w;i+=3)v.push(d[4*i+c],d[4*((h-1)*w+i)+c]);return v.sort((x,y)=>x-y)[v.length>>1]})
+ function fg(i){return Math.abs(d[i]-bg[0])+Math.abs(d[i+1]-bg[1])+Math.abs(d[i+2]-bg[2])>105}
+ let p=[],scores=[-Infinity,-Infinity,-Infinity,-Infinity]
+ for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
+ let i=4*(y*w+x);if(!fg(i)||!fg(i+4)||!fg(i-4)||!fg(i+w*4)||!fg(i-w*4))continue
+ let v=[-x-y,x-y,x+y,y-x];for(let j=0;j<4;j++)if(v[j]>scores[j]){scores[j]=v[j];p[j]=[Math.round(x*a.width/w),Math.round(y*a.height/h)]}}
+ let ok=p.length==4&&p.every(([x,y],j)=>{let [u,v]=p[(j+1)%4],[r,t]=p[(j+2)%4];return x>3&&y>3&&x<a.width-4&&y<a.height-4&&(u-x)*(t-v)-(v-y)*(r-u)>.12*a.width*a.height})
+ return {ok,q:ok?p:[[0,0],[a.width-1,0],[a.width-1,a.height-1],[0,a.height-1]]}
+}
+function render(a,p,k){
+ let [[x,y],[u,v],[r,t],[l,m]]=p,dx=u-r,dy=v-t,ex=l-r,ey=m-t,X=x-u+r-l,Y=y-v+t-m,D=dx*ey-ex*dy
+ if(Math.abs(D)<2)throw Error('Revisa les cantonades')
+ let g=(X*ey-Y*ex)/D,h=(dx*Y-dy*X)/D,A=u*(1+g)-x,B=l*(1+h)-x,C=v*(1+g)-y,E=m*(1+h)-y
+ let w=Math.max(1,Math.hypot(u-x,v-y)),z=Math.max(1,Math.hypot(l-x,m-y)),scale=Math.min((k%2?1660:1300)/w,(k%2?1300:1660)/z)
+ w=Math.max(1,Math.round(w*scale));z=Math.max(1,Math.round(z*scale))
+ let b=canvas(w,z),c=b.getContext('2d'),src=a.getContext('2d').getImageData(0,0,a.width,a.height).data,o=c.createImageData(w,z)
+ for(let j=0;j<z;j++)for(let i=0;i<w;i++){
+ let U=i/w,V=j/z,F=g*U+h*V+1,xx=Math.max(0,Math.min(a.width-1,Math.round((x+A*U+B*V)/F))),yy=Math.max(0,Math.min(a.height-1,Math.round((y+C*U+E*V)/F))),n=4*(yy*a.width+xx),e=4*(j*w+i)
+ for(let f=0;f<3;f++)o.data[e+f]=(src[n+f]-128)*1.045+130
+ o.data[e+3]=255}
+ c.putImageData(o,0,0)
+ let out=canvas(1536,1920),ctx=out.getContext('2d');ctx.fillStyle='#f6f4f0';ctx.fillRect(0,0,1536,1920);ctx.translate(768,960);ctx.rotate(-k*Math.PI/2);ctx.shadowColor='#25211e36';ctx.shadowBlur=32;ctx.shadowOffsetY=16;ctx.drawImage(b,-w/2,-z/2)
+ return out
+}
+async function source(i){let pic=await createImageBitmap(await get('raw',i));let a=resize(pic,2600);pic.close();return a}
+async function processOne(i){
+ let a=await source(i),x=corners(a);x.size=[a.width,a.height];x.k=0;x.lines=[]
+ let out=render(a,x.q,0),ean=''
+ await put('final',i,await jpeg(out))
+ if(window.BarcodeDetector)try{ean=(await new BarcodeDetector().detect(a)).find(b=>/^\d{8,13}$/.test(b.rawValue))?.rawValue||''}catch{}
+ if($('ocr').checked)try{
+ const watchdog=p=>Promise.race([p,new Promise((_,reject)=>setTimeout(reject,90000))]);worker??=await watchdog(Tesseract.createWorker('spa'))
+ x.lines=(await watchdog(worker.recognize(resize(out,1200)))).data.text.split('\n').map(l=>l.trim()).filter(Boolean)
+ }catch{x.lines=['OCR no disponible'];$('ocr').checked=false}
+ let title=x.lines.find(l=>l.length>3&&l!='OCR no disponible')||'',fmt=x.lines.join(' ').match(/\b(VHS|DVD)\b/i)?.[0]||''
+ s.images[i]=x;s.cards[i]={ids:[i],fields:[title,fmt,'',ean,'','','']};await save()
+}
+async function lock(){if((busy||uploading)&&!document.hidden)try{wake??=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null;$('awake').textContent=''}) ;$('awake').textContent='Pantalla activa'}catch{$('awake').textContent='Evita el bloqueig de pantalla'}}
+document.addEventListener('visibilitychange',lock)
+async function batch(fs=[]){
+ if(busy||uploading||!db)return note('Espera que acabi la tasca actual abans d’importar.')
+ busy=true;paused=false;$('list').inert=true;await lock()
+ let errors=0,dupes=0
+ try{
+ let files=[...fs].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}))
+ for(let [n,f] of files.entries()){
+ note('Desant originals · '+(n+1)+' / '+files.length)
+ let i='f'+[...new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer()))].slice(0,12).map(v=>v.toString(16).padStart(2,'0')).join('')
+ if(s.images[i]||await get('raw',i)){dupes++;continue}
+ await put('meta','order-'+i,Date.now()+n/100000);await put('raw',i,new Blob([await f.arrayBuffer()],{type:f.type}))
+ }
+ $('files').value=''
+ let jobs=(await tx('raw','getAllKeys')).filter(i=>!s.images[i])
+ let order=new Map(await Promise.all(jobs.map(async i=>[i,await get('meta','order-'+i)])));jobs.sort((a,b)=>order.get(a)-order.get(b));for(let [n,i] of jobs.entries()){
+ if(paused)break
+ note('Retocant · '+(n+1)+' / '+jobs.length)
+ try{await processOne(i)}catch(e){if(!s.cards[i])delete s.images[i];errors++;console.warn(e)}
+ }
+ await save();note((paused?'Pausa':'Lot acabat')+' · '+errors+' errors · '+dupes+' duplicats · '+(await tx('raw','getAllKeys')).filter(i=>!s.images[i]).length+' pendents de processar')
+ }catch(e){note('Lot interromput. Conserva els originals i comprova l’espai disponible. '+e.message)}
+ finally{busy=false;$('list').inert=false;draw();if(!paused&&(tokens.photos||tokens.log))await sync();if(!uploading)await wake?.release()}
+}
+async function blob(path){let i=path.split('/')[2].split('?')[0];return URL.createObjectURL(await get(path.endsWith('?raw')?'raw':'final',i))}
+async function act(op,a,i,extra={}){
+ let d=s.cards[a],x=s.images[i]
+ if(op=='crop'){let out=render(await source(i),extra.q,extra.k);await put('final',i,await jpeg(out));Object.assign(x,extra,{ok:true,sent:false})}
+ if(op=='done')d.done=new Date().toISOString()
+ if(op=='edit')delete d.done
+ if(op=='front'){d.ids.splice(d.ids.indexOf(i),1);d.ids.unshift(i)}
+ if(op=='move'){let dest=extra.dest||crypto.randomUUID();s.cards[dest]??={ids:[],fields:['','','','','','','']};s.cards[dest].ids.push(i);d.ids.splice(d.ids.indexOf(i),1);if(!d.ids.length)delete s.cards[a]}
+ await save();draw();note('Desat en aquest navegador')
+}
+function csv(){
+ let rows=[['ID','Títol','Format','Actors','EAN','ISBN','Referència','Notes','Fotos','Estat'],...Object.entries(s.cards).map(([a,d])=>[a,...d.fields,d.ids.map(i=>i+'.jpg').join(', '),d.done||'Per revisar'])]
+ return new Blob(['\ufeff'+rows.map(row=>row.map(v=>'"'+String(v).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(';')).join('\r\n')],{type:'text/csv'})
+}
+function download(b,name){let link=document.createElement('a');link.download=name;link.href=URL.createObjectURL(b);link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)}
+const tokens={},api='https://www.googleapis.com/drive/v3/files'
+function login(role){
+ if(!window.google?.accounts||!$('client').value.endsWith('.apps.googleusercontent.com'))return note('Cal configurar l’identificador OAuth web de Google Cloud.')
+ localStorage.client=$('client').value.trim()
+ google.accounts.oauth2.initTokenClient({client_id:localStorage.client,scope:'https://www.googleapis.com/auth/drive.file',callback:async r=>{
+ try{if(!r.access_token)throw Error('Accés no concedit')
+ let headers={Authorization:'Bearer '+r.access_token},res=await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)',{headers})
+ if(!res.ok)throw Error('Comprova Drive API')
+ let mail=(await res.json()).user.emailAddress,other=role=='log'?'photos':'log'
+ if(!mail||mail==localStorage[other]||localStorage[role]&&mail!=localStorage[role])throw Error('Compte incorrecte o ja assignat')
+ if(!confirm('Assignar '+mail+' a '+(role=='log'?'registre':'fotografies')+'?'))return
+ tokens[role]=headers;localStorage[role]=mail;$(role).textContent=mail;note('Compte connectat. Prem Sincronitza o importa un lot.')
+ }catch(e){note(e.message)}
+ }}).requestAccessToken({prompt:'select_account'})
+}
+async function send(role,name,b){
+ let headers=tokens[role]
+ async function call(url,opts={}){let r=await fetch(url,{headers,...opts});if(!r.ok){if(r.status==401)delete tokens[role];throw Error('Drive '+role+' · '+r.status+' · Reconnecta i sincronitza.')}return r.json()}
+ let q=encodeURIComponent("name = '"+name+"' and trashed = false")
+ let {files}=await call(api+'?q='+q)
+ if(files.length>1)throw Error('Noms duplicats a Drive')
+ let id=files[0]?.id
+ let form=new FormData();form.append('metadata',new Blob([JSON.stringify({name,mimeType:b.type})],{type:'application/json'}));form.append('file',b)
+ await call('https://www.googleapis.com/upload/drive/v3/files'+(id?'/'+id:'')+'?uploadType=multipart',{method:id?'PATCH':'POST',body:form})
+}
+async function sync(){
+ if(busy||uploading)return
+ if(!tokens.photos&&!tokens.log){$('settings').open=true;return note('Connecta Drive per sincronitzar.')}
+ uploading=true;await lock();$('list').inert=true
+ let issues=[]
+ try{
+ if(tokens.photos)try{for(let [i,x] of Object.entries(s.images)){if(x.sent||!x.ok)continue
+ note('Pujant '+i+'.jpg');await send('photos',i+'.jpg',await get('final',i));x.sent=true;await save()}}catch(e){issues.push(e.message)}
+ if(tokens.log)try{localStorage.device??=crypto.randomUUID().slice(0,8);await send('log','Filmoteca-'+localStorage.device+'.csv',csv())}catch(e){issues.push(e.message)}
+ note(issues.join(' · ')||'Sincronització dels comptes connectats acabada.')
+ }finally{uploading=false;$('list').inert=false;draw();await wake?.release()}
+}
+$('client').value=localStorage.client||''
+let opening=indexedDB.open('filmoteca-local-v1',1)
+opening.onupgradeneeded=()=>['meta','raw','final'].forEach(k=>opening.result.createObjectStore(k))
+opening.onerror=()=>note('No es pot obrir l’emmagatzematge local.')
+opening.onsuccess=async()=>{db=opening.result;s=await get('meta','state')||s;draw();let n=(await tx('raw','getAllKeys')).filter(i=>!s.images[i]).length;if(n)note(n+' fotos pendents · Prem Reprèn')}
 drop.ondragover=e=>e.preventDefault();drop.ondrop=e=>{e.preventDefault();batch(e.dataTransfer.files)}
-async function batch(fs){if(!s)return alert("Connecta’t primer");let a=[...fs].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})),errors=[];document.body.inert=true
-try{for(let [n,f] of a.entries()){statusline.textContent='Analitzant '+(n+1)+' / '+a.length+' · '+f.name;try{let msg=await post('import',f);if(msg!='Desat')errors.push(f.name+' · '+msg)}catch(e){errors.push(f.name+' · '+e)}}mode=false;search.value='';files.value='';await load();statusline.textContent=errors.join('\n')||'Lot processat. Comprova els grups i les dades.'}finally{document.body.inert=false}}
-function act(op,a,i,extra={}){return run(op,{key:a,i,fields:s.cards[a].fields,...extra})}
+
 function draw(){if(!s)return;observer.disconnect()
 let all=Object.entries(s.cards),done=all.filter(([,d])=>d.done).length
-count.textContent=Object.keys(s.images).length+' FOTOS  /  '+all.length+' FITXES  ·  '+(s.log?'CSV CONFIGURAT':'CSV AL SERVIDOR')+'  ·  '+(s.photos?'CARPETA CONFIGURADA':'FOTOS AL SERVIDOR')
+count.textContent=Object.keys(s.images).length+' fotos · '+all.length+' fitxes · '+Object.values(s.images).filter(x=>!x.sent).length+' sense pujar · '+Object.values(s.images).filter(x=>!x.ok).length+' retalls per revisar'
 pending.className=mode?'':'active';ready.className=mode?'active':'';pending.textContent='Per revisar · '+(all.length-done);ready.textContent='Catàleg · '+done
 list.innerHTML=all.filter(([a,d])=>!!d.done===mode&&d.fields.join(' ').toLowerCase().includes(search.value.toLowerCase())).map(([a,d])=>{
 let i=d.ids.includes(sel[a])?sel[a]:d.ids[0],x=s.images[i],args="'"+a+"','"+i+"'",url=j=>'/img/'+j+'?v='+encodeURIComponent(JSON.stringify([s.images[j].q,s.images[j].k]))
 return `<article><figure><img loading=lazy data-path="${url(i)}"><div class=row>${d.ids.map(j=>`<button class="thumb ${i==j?'active':''}" onclick="sel['${a}']='${j}';draw()"><img loading=lazy data-path="${url(j)}"></button>`).join('')}</div>
 ${mode?'':`<button onclick="crop(${args})">Retalla i gira</button> <button onclick="act('front',${args})">Fes portada</button><div class=row><select onchange="if(this.value)act('move',${args},{dest:this.value=='new'?'':this.value})"><option value="">Mou aquesta foto…</option>${d.ids.length>1?'<option value=new>Separa en fitxa nova</option>':''}${all.filter(([b,e])=>b!=a&&!e.done).map(([b,e])=>'<option value="'+b+'">'+esc(e.fields[0]||b)+'</option>').join('')}</select></div>`}</figure>
-<aside><small>REF. ${a} · ${d.ids.length} FOTOS</small><p style="color:#a44920">${mode?'':(d.ids.some(j=>s.images[j].guess)?'Parella proposada per ordre. ':'')+(d.ids.some(j=>!s.images[j].ok)?'Revisa les cantonades.':'')}</p>
-${['Títol','Format · VHS / DVD','Actors','EAN','ISBN','Referència de l’edició','Notes'].map((l,n)=>`<label>${l}<input ${mode?'readonly':''} value="${esc(d.fields[n])}" oninput="s.cards['${a}'].fields[${n}]=this.value"></label>`).join('')}
+<aside><button onclick="get('final','${i}').then(b=>download(b,'${i}.jpg'))">Baixa JPEG</button> <small>REF. ${a} · ${d.ids.length} FOTOS</small><p style="color:#a44920">${mode?'':(d.ids.some(j=>s.images[j].guess)?'Parella proposada per ordre. ':'')+(d.ids.some(j=>!s.images[j].ok)?'Revisa les cantonades.':'')}</p>
+${['Títol','Format · VHS / DVD','Actors','EAN','ISBN','Referència de l’edició','Notes'].map((l,n)=>`<label>${l}<input ${mode?'readonly':''} value="${esc(d.fields[n])}" oninput="s.cards['${a}'].fields[${n}]=this.value;save()"></label>`).join('')}
 <details><summary>Text detectat · foto seleccionada</summary>${x.lines.map(esc).join(' · ')}</details>
 <button class=main onclick="act('${mode?'edit':'done'}',${args})">${mode?'Torna a obrir':'Valida i desa'}</button> ${mode?'':`<button onclick="act('save',${args})">Desa esborrany</button>`}</aside></article>`}).join('');document.querySelectorAll('img[data-path]').forEach(el=>observer.observe(el))}
-async function crop(a,i){key=a;id=i;let x=s.images[i];q=structuredClone(x.q);k=x.k;turn.textContent=k*90+'° ↶';im.onload=()=>{URL.revokeObjectURL(im.src);cv.width=im.width;cv.height=im.height;paint();editor.showModal()};im.src=await blob('/img/'+i+'?raw')}
-function paint(){let [w,h]=s.images[id].size;ctx.drawImage(im,0,0);ctx.beginPath();for(let [u,v] of q)ctx.lineTo(u*cv.width/w,v*cv.height/h);ctx.closePath();ctx.strokeStyle='#00ffcb';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#ff722e';for(let [u,v] of q){ctx.beginPath();ctx.arc(u*cv.width/w,v*cv.height/h,10,0,7);ctx.fill()}}
-function point(e){return [e.offsetX/cv.clientWidth,e.offsetY/cv.clientHeight].map((x,j)=>Math.round(Math.max(0,Math.min(1,x))* (s.images[id].size[j]-1)))}
+async function crop(a,i){key=a;selectedPhoto=i;let x=s.images[i];q=structuredClone(x.q);k=x.k;turn.textContent=k*90+'° ↶';im.onload=()=>{URL.revokeObjectURL(im.src);cv.width=im.width;cv.height=im.height;paint();editor.showModal()};im.src=URL.createObjectURL(await jpeg(resize(await source(i),850)))}
+function paint(){let [w,h]=s.images[selectedPhoto].size;ctx.drawImage(im,0,0);ctx.beginPath();for(let [u,v] of q)ctx.lineTo(u*cv.width/w,v*cv.height/h);ctx.closePath();ctx.strokeStyle='#00ffcb';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#ff722e';for(let [u,v] of q){ctx.beginPath();ctx.arc(u*cv.width/w,v*cv.height/h,10,0,7);ctx.fill()}}
+function point(e){return [e.offsetX/cv.clientWidth,e.offsetY/cv.clientHeight].map((x,j)=>Math.round(Math.max(0,Math.min(1,x))* (s.images[selectedPhoto].size[j]-1)))}
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);let [u,v]=point(e),ds=q.map(([x,y])=>Math.hypot(x-u,y-v));drag=ds.indexOf(Math.min(...ds))}
 cv.onpointermove=e=>{if(drag>=0){q[drag]=point(e);paint()}};cv.onpointerup=cv.onpointercancel=()=>drag=-1
 </script></html>
