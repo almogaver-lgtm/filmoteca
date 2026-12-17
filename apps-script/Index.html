@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1220px;padding:3vw;background:#f6f4ee;color:#192f2d;font:15px/1.5 system-ui}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #bec7c1;padding-bottom:18px}h1{font:normal 44px Georgia;margin:0;letter-spacing:-2px}small,label{font-size:12px;font-weight:600;letter-spacing:.04em}button,select,input{font:inherit;border:1px solid #c9d0ca;background:white;color:inherit;padding:10px 14px;border-radius:9px;max-width:100%}button,summary,select{cursor:pointer}button:hover,button.active{border-color:#177460;background:#e1eee6}button.main{background:#154e43;color:white}button.main:hover{background:#28695b}input{display:block;width:100%;margin:4px 0 11px;font-size:15px;font-weight:400}nav,details{margin:18px 0}article,details{background:#fff;border-radius:18px;padding:22px;margin-bottom:20px}article{display:grid;grid-template-columns:1fr 1.2fr;gap:26px}img{aspect-ratio:4/5;width:100%;display:block;border-radius:9px}figure{margin:0;min-width:0}.thumb{width:64px;padding:3px}aside{min-width:0;overflow-wrap:anywhere}.row{margin:10px 0}.row label{flex:1;min-width:120px}article details{padding:0}summary{font-weight:600}output{color:#943b18;white-space:pre-line}canvas{width:100%;touch-action:none}dialog{border:none;border-radius:16px;width:min(760px,94vw)}dialog::backdrop{background:#102320ad}#drop{border:1px dashed #829e91;padding:25px;text-align:center;border-radius:14px;margin-top:24px}#list:empty:after{content:'Cap fitxa en aquesta vista.'}select{max-width:210px}progress{accent-color:#196655} @media(max-width:710px){article{grid-template-columns:1fr}h1{font-size:36px}}
 </style>
-<header><h1>Filmoteca<span style="color:#cb6030">.</span></h1><small id=count></small><button onclick="settings.open=!settings.open">Destinacions ⚙</button></header>
+<header><h1>Filmoteca<span style="color:#cb6030">.</span></h1><small id=count></small><small aria-label="Versió">v7 · OCR</small><button onclick="settings.open=!settings.open">Destinacions ⚙</button></header>
 <p><b>Drive de Filmoteca</b> · Fotos acabades i registre al mateix compte. Els originals no es pugen.</p>
 <p>Deixa aquesta pestanya visible i el dispositiu endollat. No esborris les dades del navegador. Conserva els originals.</p>
 <div class=row><button onclick="paused=true">Pausa</button><button onclick="batch()">Reprèn</button><button onclick="download(csv(),'Filmoteca.csv')">Baixa CSV</button><label><input id=ocr type=checkbox checked style="display:inline;width:auto"> Llegeix text en importar</label><small id=awake></small></div>
@@ -260,10 +260,10 @@ async function scanOcr(a,x,deep=false){
  }catch(e){console.warn('Filmoteca OCR',e);if(worker){Promise.resolve(worker.terminate()).catch(()=>{});worker=null}
  return {lines:[],ocrTitle:'',ocrCast:'',ocrState:'error'}}
 }
-function fillDraftFromOcr(card,imageId,result){
+function fillDraftFromOcr(card,imageId,result,asCover){
  const filled=[]
- // Only the designated front may fill draft fields; other photos still show their text.
- if(!card||card.done||card.ids[0]!==imageId||result.ocrState!=='ok')return filled
+ // Explicit cover reading applies to the selected photo regardless of upload order.
+ if(!asCover||!card||card.done||!card.ids.includes(imageId)||result.ocrState!=='ok')return filled
  for(const [index,value,label] of [[0,result.ocrTitle,'Títol'],[2,result.ocrCast,'Actors']]){
  if(typeof value==='string'&&value.trim()&&!String(card.fields[index]||'').trim()){
  card.fields[index]=value.trim();filled.push(label)
@@ -271,7 +271,7 @@ function fillDraftFromOcr(card,imageId,result){
  }
  return filled
 }
-async function readPhoto(a,i){
+async function readPhoto(a,i,asCover=false){
  if(busy||uploading||!db||!s.cards[a]?.ids.includes(i))return
  busy=true;$('list').inert=true;note('Llegint el text de la foto…')
  let result,filled=[]
@@ -279,12 +279,12 @@ async function readPhoto(a,i){
  await lock()
  const x=s.images[i];result=await scanOcr(await source(i),x,true)
  if(result.ocrState!=='ok'&&x.ocrState==='ok')return
- Object.assign(x,result);filled=fillDraftFromOcr(s.cards[a],i,result);await save()
+ Object.assign(x,result);filled=fillDraftFromOcr(s.cards[a],i,result,asCover);await save()
  }catch(e){console.warn(e);result={ocrState:'error'};filled=[]}
  finally{
  busy=false;$('list').inert=false;draw()
  let panel=$('ocr-'+a);if(panel)panel.open=true
- note(filled.length?'Esborrany actualitzat: '+filled.join(' i ')+'. Revisa els camps abans de validar.':result?.ocrState==='ok'?'Text llegit · no s’ha canviat cap camp':result?.ocrState==='empty'?'No s’ha trobat text llegible en aquesta foto.':'El lector no ha respost. Pots tornar-ho a provar.')
+ note(filled.length?'Esborrany actualitzat: '+filled.join(' i ')+'. Revisa els camps abans de validar.':result?.ocrState==='ok'?(asCover?'Cap camp nou: no hi ha una proposta prou clara, o el camp ja és ple.':'Text llegit · no s’ha canviat cap camp'):result?.ocrState==='empty'?'No s’ha trobat text llegible en aquesta foto.':'El lector no ha respost. Pots tornar-ho a provar.')
  if(!uploading)await wake?.release()
  }
 }
@@ -393,7 +393,7 @@ ${mode?'':`<button onclick="crop(${args})">Retalla i gira</button> <button oncli
 <aside><button onclick="get('final','${i}').then(b=>download(b,'${i}.jpg'))">Baixa JPEG</button> <small>REF. ${a} · ${d.ids.length} FOTOS</small><p style="color:#a44920">${mode?'':(d.ids.some(j=>s.images[j].guess)?'Parella proposada per ordre. ':'')+(d.ids.some(j=>!s.images[j].ok)?'Revisa les cantonades.':'')}</p>
 ${['Títol','Format · VHS / DVD','Actors','EAN','ISBN','Referència de l’edició','Notes'].map((l,n)=>`<label>${l}<input ${mode?'readonly':''} value="${esc(d.fields[n])}" oninput="s.cards['${a}'].fields[${n}]=this.value;save()"></label>`).join('')}
 <details id="ocr-${a}"><summary>Text de la foto · ${lines.length?'llegit':x.ocrState==='empty'?'sense text llegible':x.ocrState==='error'||x.lines?.includes('OCR no disponible')?'lector no disponible':'pendent'}</summary>${!d.done&&!d.fields[0].trim()&&x.ocrTitle?`<button onclick="acceptOcr(${args},0)">Títol: ${esc(x.ocrTitle)}</button>`:''} ${!d.done&&!d.fields[2].trim()&&x.ocrCast?`<button onclick="acceptOcr(${args},2)">Actors: ${esc(x.ocrCast)}</button>`:''}<p style="white-space:pre-wrap">${esc(lines.join('\n'))}</p></details>
-<button onclick="readPhoto(${args})">🔎 ${lines.length?'Torna a llegir':'Llegeix aquesta foto'}</button>
+${d.done?`<button onclick="readPhoto(${args})">Llegeix el text</button>`:`<button onclick="readPhoto(${args},true)">Llegeix i omple des d’aquesta portada</button> <button onclick="readPhoto(${args})">Només llegeix text</button>`}
 <button class=main onclick="act('${mode?'edit':'done'}',${args})">${mode?'Torna a obrir':'Valida i desa'}</button> ${mode?'':`<button onclick="act('save',${args})">Desa esborrany</button>`}</aside></article>`}).join('');document.querySelectorAll('img[data-path]').forEach(el=>observer.observe(el))}
 async function crop(a,i){key=a;selectedPhoto=i;$('spineHint').textContent='';let x=s.images[i];q=structuredClone(x.q);k=x.k;turn.textContent=k*90+'° ↶';im.onload=()=>{URL.revokeObjectURL(im.src);cv.width=im.width;cv.height=im.height;paint();editor.showModal()};im.src=URL.createObjectURL(await jpeg(resize(await source(i),850)))}
 function paint(){let [w,h]=s.images[selectedPhoto].size;ctx.drawImage(im,0,0);ctx.beginPath();for(let [u,v] of q)ctx.lineTo(u*cv.width/w,v*cv.height/h);ctx.closePath();ctx.strokeStyle='#00ffcb';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#ff722e';for(let [u,v] of q){ctx.beginPath();ctx.arc(u*cv.width/w,v*cv.height/h,10,0,7);ctx.fill()}}
