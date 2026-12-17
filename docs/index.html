@@ -1,6 +1,6 @@
 <!doctype html><html lang="ca"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Filmoteca · Arxiu</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:1220px;padding:3vw;background:#f6f4ee;color:#192f2d;font:15px/1.5 system-ui}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #bec7c1;padding-bottom:18px}h1{font:normal 44px Georgia;margin:0;letter-spacing:-2px}small,label{font-size:12px;font-weight:600;letter-spacing:.04em}button,select,input{font:inherit;border:1px solid #c9d0ca;background:white;color:inherit;padding:10px 14px;border-radius:9px;max-width:100%}button,summary,select{cursor:pointer}button:hover,button.active{border-color:#177460;background:#e1eee6}button.main{background:#154e43;color:white}button.main:hover{background:#28695b}input{display:block;width:100%;margin:4px 0 11px;font-size:15px;font-weight:400}nav,details{margin:18px 0}article,details{background:#fff;border-radius:18px;padding:22px;margin-bottom:20px}article{display:grid;grid-template-columns:1fr 1.2fr;gap:26px}img{width:100%;display:block;border-radius:9px}figure{margin:0;min-width:0}.thumb{width:64px;padding:3px}aside{min-width:0;overflow-wrap:anywhere}.row{margin:10px 0}.row label{flex:1;min-width:120px}article details{padding:0}summary{font-weight:600}output{color:#943b18;white-space:pre-line}canvas{width:100%;touch-action:none}dialog{border:none;border-radius:16px;width:min(760px,94vw)}dialog::backdrop{background:#102320ad}#drop{border:1px dashed #829e91;padding:25px;text-align:center;border-radius:14px;margin-top:24px}#list:empty:after{content:'Cap fitxa en aquesta vista.'}select{max-width:210px}progress{accent-color:#196655} @media(max-width:710px){article{grid-template-columns:1fr}h1{font-size:36px}}
+*{box-sizing:border-box}body{margin:auto;max-width:1220px;padding:3vw;background:#f6f4ee;color:#192f2d;font:15px/1.5 system-ui}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #bec7c1;padding-bottom:18px}h1{font:normal 44px Georgia;margin:0;letter-spacing:-2px}small,label{font-size:12px;font-weight:600;letter-spacing:.04em}button,select,input{font:inherit;border:1px solid #c9d0ca;background:white;color:inherit;padding:10px 14px;border-radius:9px;max-width:100%}button,summary,select{cursor:pointer}button:hover,button.active{border-color:#177460;background:#e1eee6}button.main{background:#154e43;color:white}button.main:hover{background:#28695b}input{display:block;width:100%;margin:4px 0 11px;font-size:15px;font-weight:400}nav,details{margin:18px 0}article,details{background:#fff;border-radius:18px;padding:22px;margin-bottom:20px}article{display:grid;grid-template-columns:1fr 1.2fr;gap:26px}img{aspect-ratio:4/5;width:100%;display:block;border-radius:9px}figure{margin:0;min-width:0}.thumb{width:64px;padding:3px}aside{min-width:0;overflow-wrap:anywhere}.row{margin:10px 0}.row label{flex:1;min-width:120px}article details{padding:0}summary{font-weight:600}output{color:#943b18;white-space:pre-line}canvas{width:100%;touch-action:none}dialog{border:none;border-radius:16px;width:min(760px,94vw)}dialog::backdrop{background:#102320ad}#drop{border:1px dashed #829e91;padding:25px;text-align:center;border-radius:14px;margin-top:24px}#list:empty:after{content:'Cap fitxa en aquesta vista.'}select{max-width:210px}progress{accent-color:#196655} @media(max-width:710px){article{grid-template-columns:1fr}h1{font-size:36px}}
 </style>
 <header><h1>Filmoteca<span style="color:#cb6030">.</span></h1><small id=count></small><button onclick="settings.open=!settings.open">Destinacions ⚙</button></header>
 <details id=settings><summary>Google Drive · opcional</summary><label>Identificador de client OAuth web<input id=client placeholder="…apps.googleusercontent.com"></label>
@@ -29,15 +29,34 @@ function canvas(w,h){let a=document.createElement('canvas');a.width=w;a.height=h
 function resize(img,max){let z=Math.min(1,max/Math.max(img.width,img.height)),a=canvas(Math.round(img.width*z),Math.round(img.height*z));a.getContext('2d').drawImage(img,0,0,a.width,a.height);return a}
 const jpeg=a=>new Promise((yes,no)=>a.toBlob(b=>b?yes(b):no(Error('JPEG')),'image/jpeg',.93))
 function corners(a){
- let b=resize(a,480),w=b.width,h=b.height,d=b.getContext('2d').getImageData(0,0,w,h).data
- let bg=[0,1,2].map(c=>{let v=[];for(let i=0;i<w;i+=3)v.push(d[4*i+c],d[4*((h-1)*w+i)+c]);return v.sort((x,y)=>x-y)[v.length>>1]})
- function fg(i){return Math.abs(d[i]-bg[0])+Math.abs(d[i+1]-bg[1])+Math.abs(d[i+2]-bg[2])>105}
- let p=[],scores=[-Infinity,-Infinity,-Infinity,-Infinity]
- for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
- let i=4*(y*w+x);if(!fg(i)||!fg(i+4)||!fg(i-4)||!fg(i+w*4)||!fg(i-w*4))continue
- let v=[-x-y,x-y,x+y,y-x];for(let j=0;j<4;j++)if(v[j]>scores[j]){scores[j]=v[j];p[j]=[Math.round(x*a.width/w),Math.round(y*a.height/h)]}}
- let ok=p.length==4&&p.every(([x,y],j)=>{let [u,v]=p[(j+1)%4],[r,t]=p[(j+2)%4];return x>3&&y>3&&x<a.width-4&&y<a.height-4&&(u-x)*(t-v)-(v-y)*(r-u)>.12*a.width*a.height})
- return {ok,q:ok?p:[[0,0],[a.width-1,0],[a.width-1,a.height-1],[0,a.height-1]]}
+ let b=resize(a,560),w=b.width,h=b.height,d=b.getContext('2d').getImageData(0,0,w,h).data
+ let horizontal=w>h,short=Math.min(w,h)
+ function edge(vertical,side){
+ let W=vertical?w:h,H=vertical?h:w,span=Math.min(H*.37,short*(W>H?.32:.54)),step=vertical?4:w*4
+ let best=0,line
+ for(let j=3;j<W*.38;j++)for(let m=-.14;m<.145;m+=.01){
+ let score=0,hits=0
+ for(let z=-span;z<=span;z+=2){
+ let u=Math.round((side?W-j:j)+z*m),v=Math.round(H/2+z)
+ if(u<2||u>=W-2)continue
+ let i=vertical?(v*w+u)*4:(u*w+v)*4
+ let diff=0
+ for(let c=0;c<3;c++)diff+=Math.abs(d[i+c-step]-d[i+c+step])
+ score+=Math.min(190,diff);if(diff>65)hits++
+ }
+ score/=span
+ if(score>best){best=score;line={m,b:(side?W-j:j)-m*H/2,hits:hits/span}}
+ }
+ return line
+ }
+ let L=edge(true,0),R=edge(true,1),T=edge(false,0),B=edge(false,1)
+ function point(X,Y){let u=(X.b+X.m*Y.b)/(1-X.m*Y.m);return [Math.round(u*a.width/w),Math.round((Y.b+Y.m*u)*a.height/h)]}
+ if([L,R,T,B].every(Boolean)){
+ let q=[point(L,T),point(R,T),point(R,B),point(L,B)]
+ let ratio=(R.b-L.b+(R.m-L.m)*h/2)/(B.b-T.b+(B.m-T.m)*w/2)
+ if(Math.min(ratio,1/ratio)>.46&&Math.min(ratio,1/ratio)<.86&&q.every(([x,y])=>x>=0&&y>=0&&x<a.width&&y<a.height))return {q,ok:[L,R,T,B].every(l=>l.hits>.54),k:ratio>1?1:0}
+ }
+ return {ok:false,k:0,q:[[0,0],[a.width-1,0],[a.width-1,a.height-1],[0,a.height-1]]}
 }
 function render(a,p,k){
  let [[x,y],[u,v],[r,t],[l,m]]=p,dx=u-r,dy=v-t,ex=l-r,ey=m-t,X=x-u+r-l,Y=y-v+t-m,D=dx*ey-ex*dy
@@ -56,8 +75,8 @@ function render(a,p,k){
 }
 async function source(i){let pic=await createImageBitmap(await get('raw',i));let a=resize(pic,2600);pic.close();return a}
 async function processOne(i){
- let a=await source(i),x=corners(a);x.size=[a.width,a.height];x.k=0;x.lines=[]
- let out=render(a,x.q,0),ean=''
+ let a=await source(i),x=corners(a);x.size=[a.width,a.height];x.lines=[]
+ let out=render(a,x.q,x.k),ean=''
  await put('final',i,await jpeg(out))
  if(window.BarcodeDetector)try{ean=(await new BarcodeDetector().detect(a)).find(b=>/^\d{8,13}$/.test(b.rawValue))?.rawValue||''}catch{}
  if($('ocr').checked)try{
