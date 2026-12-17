@@ -5,12 +5,12 @@
 <header><h1>Filmoteca<span style="color:#cb6030">.</span></h1><small id=count></small><button onclick="settings.open=!settings.open">Destinacions ⚙</button></header>
 <p><b>Drive de Filmoteca</b> · Fotos acabades i registre al mateix compte. Els originals no es pugen.</p>
 <p>Deixa aquesta pestanya visible i el dispositiu endollat. No esborris les dades del navegador. Conserva els originals.</p>
-<div class=row><button onclick="paused=true">Pausa</button><button onclick="batch()">Reprèn</button><button onclick="download(csv(),'Filmoteca.csv')">Baixa CSV</button><label><input id=ocr type=checkbox style="display:inline;width:auto"> Llegir text · més lent</label><small id=awake></small></div>
+<div class=row><button onclick="paused=true">Pausa</button><button onclick="batch()">Reprèn</button><button onclick="download(csv(),'Filmoteca.csv')">Baixa CSV</button><label><input id=ocr type=checkbox checked style="display:inline;width:auto"> Llegeix text en importar</label><small id=awake></small></div>
 <div id=drop><input hidden style="display:none" type=file multiple accept="image/*" id=files onchange="batch(this.files)"><button class=main onclick="files.click()">＋ Importa un lot</button> &nbsp; o arrossega aquí les fotos en ordre de captura</div>
 <nav><button id=pending onclick="mode=false;draw()">Per revisar</button><button id=ready onclick="mode=true;draw()">Catàleg</button><input style="width:190px;margin:0" placeholder="Cerca títol, EAN…" id=search oninput="draw()"><button onclick="sync()">Sincronitza</button></nav>
 <output id=statusline></output><main id=list></main>
 <dialog id=editor><b>Arrossega els quatre punts fins a les cantonades</b><canvas id=cv></canvas><div class=row><button onclick="k=(k+1)%4;turn.textContent=k*90+'° ↶' " id=turn></button><button id=spineButton onclick="suggestSpine()">Detecta llom</button><button onclick="editor.close()">Cancel·la</button><button class=main onclick="editor.close();act('crop',key,selectedPhoto,{q,k})">Aplica</button></div><small id=spineHint aria-live=polite></small></dialog>
-<script async src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script><script>
+<script>
 let s,mode=false,sel={},key,selectedPhoto,q,k,im=new Image(),ctx=cv.getContext('2d'),drag=-1
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 let observer=new IntersectionObserver(entries=>entries.forEach(async e=>{if(!e.isIntersecting)return;let el=e.target;observer.unobserve(el);try{let src=await blob(el.dataset.path);el.onload=()=>URL.revokeObjectURL(src);el.src=src}catch{el.alt='No disponible'}}))
@@ -130,7 +130,7 @@ function suggestSpine(){
  k=guess.k;turn.textContent=k*90+'° ↶';paint();
  hint.textContent='Revisa els quatre punts i prem Aplica si encaixen.';
 }
-function render(a,p,k){
+function render(a,p,k,forReading=false){
  let [[x,y],[u,v],[r,t],[l,m]]=p,dx=u-r,dy=v-t,ex=l-r,ey=m-t,X=x-u+r-l,Y=y-v+t-m,D=dx*ey-ex*dy
  if(Math.abs(D)<2)throw Error('Revisa les cantonades')
  let g=(X*ey-Y*ex)/D,h=(dx*Y-dy*X)/D,A=u*(1+g)-x,B=l*(1+h)-x,C=v*(1+g)-y,E=m*(1+h)-y
@@ -142,28 +142,91 @@ function render(a,p,k){
  for(let f=0;f<3;f++)o.data[e+f]=(src[n+f]-128)*1.045+130
  o.data[e+3]=255}
  c.putImageData(o,0,0)
+ if(forReading){
+ const r=canvas(k%2?z:w,k%2?w:z),ctx=r.getContext('2d')
+ ctx.translate(r.width/2,r.height/2);ctx.rotate(-k*Math.PI/2);ctx.drawImage(b,-w/2,-z/2)
+ return r
+ }
  let out=canvas(1536,1920),ctx=out.getContext('2d');ctx.fillStyle='#f6f4f0';ctx.fillRect(0,0,1536,1920);ctx.translate(768,960);ctx.rotate(-k*Math.PI/2);ctx.shadowColor='#25211e36';ctx.shadowBlur=32;ctx.shadowOffsetY=16;ctx.drawImage(b,-w/2,-z/2)
  return out
 }
 async function source(i){let pic=await createImageBitmap(await get('raw',i));let a=resize(pic,2600);pic.close();return a}
-async function processOne(i){
+const ocrLibrary='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/'
+let ocrScript
+function ocrTimeout(p,ms){let timer;return Promise.race([p,new Promise((_,no)=>timer=setTimeout(()=>no(new Error('Temps d’espera esgotat')),ms))]).finally(()=>clearTimeout(timer))}
+async function loadOcr(){
+ if(globalThis.Tesseract?.createWorker)return globalThis.Tesseract
+ if(!ocrScript){
+ const script=document.createElement('script')
+ ocrScript=ocrTimeout(new Promise((ok,no)=>{
+ script.src=ocrLibrary+'tesseract.min.js';script.onload=()=>ok(globalThis.Tesseract)
+ script.onerror=()=>no(new Error('No s’ha pogut descarregar el lector'))
+ document.head.append(script)
+ }),20000).catch(e=>{script.remove();ocrScript=null;throw e})
+ }
+ return ocrScript
+}
+const ocrLines=text=>String(text||'').split(/\r?\n/).map(x=>x.trim()).filter(x=>/[\p{L}\p{N}]{2,}/u.test(x)).slice(0,100)
+function ocrTitle(lines){
+ return lines.find(l=>l.length>=4&&l.length<=75&&/\p{L}{3}/u.test(l)&&!/^(?:VHS|DVD|PAL|VIDEO|DOLBY|STEREO|WARNER|COLUMBIA|COPYRIGHT)\b/i.test(l)&&!/^\d/.test(l))||''
+}
+function acceptOcr(a,i){const d=s.cards[a],x=s.images[i];if(d?.done||!d?.ids.includes(i)||d.fields[0].trim())return
+ d.fields[0]=ocrTitle(x.lines||[]);save();draw()
+}
+async function scanOcr(a,x){
+ try{
+ const lib=await loadOcr()
+ if(!worker){
+ const starting=lib.createWorker(['spa','eng'],1,{workerPath:ocrLibrary+'worker.min.js',cacheMethod:'none'})
+ try{worker=await ocrTimeout(starting,65000)}catch(e){starting.then(w=>w.terminate()).catch(()=>{});throw e}
+ }
+ await ocrTimeout(worker.setParameters({tessedit_pageseg_mode:lib.PSM.SPARSE_TEXT}),10000)
+ let best={lines:[],confidence:0}
+ for(const input of [()=>render(a,x.q,x.k,true),()=>resize(a,1900)]){
+ const {data}=await ocrTimeout(worker.recognize(input(),{rotateAuto:true}),45000)
+ const lines=ocrLines(data.text),confidence=Number(data.confidence)||0
+ if(lines.length&&(!best.lines.length||confidence>best.confidence))best={lines,confidence}
+ if(lines.some(l=>/\p{L}{3}/u.test(l))&&confidence>=55)break
+ }
+ return {lines:best.lines,ocrState:best.lines.length?'ok':'empty'}
+ }catch(e){console.warn('Filmoteca OCR',e);if(worker){Promise.resolve(worker.terminate()).catch(()=>{});worker=null}
+ return {lines:[],ocrState:'error'}}
+}
+async function readPhoto(a,i){
+ if(busy||uploading||!db||!s.cards[a]?.ids.includes(i))return
+ busy=true;$('list').inert=true;note('Llegint el text de la foto…')
+ let result
+ try{
+ await lock()
+ const x=s.images[i];result=await scanOcr(await source(i),x)
+ if(result.ocrState!=='ok'&&x.ocrState==='ok')return
+ Object.assign(x,result);await save()
+ }catch(e){console.warn(e);result={ocrState:'error'}}
+ finally{
+ busy=false;$('list').inert=false;draw()
+ let panel=$('ocr-'+a);if(panel)panel.open=true
+ note(result?.ocrState==='ok'?'Text llegit · revisa’l abans d’aplicar-lo':result?.ocrState==='empty'?'No s’ha trobat text llegible en aquesta foto.':'El lector no ha respost. Pots tornar-ho a provar.')
+ if(!uploading)await wake?.release()
+ }
+}
+async function processOne(i,readText){
  let a=await source(i),x=corners(a);x.size=[a.width,a.height];x.lines=[]
  let out=render(a,x.q,x.k),ean=''
  await put('final',i,await jpeg(out))
  if(window.BarcodeDetector)try{ean=(await new BarcodeDetector().detect(a)).find(b=>/^\d{8,13}$/.test(b.rawValue))?.rawValue||''}catch{}
- if($('ocr').checked)try{
- const watchdog=p=>Promise.race([p,new Promise((_,reject)=>setTimeout(reject,90000))]);worker??=await watchdog(Tesseract.createWorker('spa'))
- x.lines=(await watchdog(worker.recognize(resize(out,1200)))).data.text.split('\n').map(l=>l.trim()).filter(Boolean)
- }catch{x.lines=['OCR no disponible'];$('ocr').checked=false}
- let title=x.lines.find(l=>l.length>3&&l!='OCR no disponible')||'',fmt=x.lines.join(' ').match(/\b(VHS|DVD)\b/i)?.[0]||''
- s.images[i]=x;s.cards[i]={ids:[i],fields:[title,fmt,'',ean,'','','']};await save()
+ if(readText){
+ note($('statusline').textContent+' · Llegint text…')
+ Object.assign(x,await scanOcr(a,x))
+ }
+ let fmt=x.lines.join(' ').match(/\b(VHS|DVD)\b/i)?.[0]?.toUpperCase()||''
+ s.images[i]=x;s.cards[i]={ids:[i],fields:['',fmt,'',ean,'','','']};await save()
 }
 async function lock(){if((busy||uploading)&&!document.hidden)try{wake??=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null;$('awake').textContent=''}) ;$('awake').textContent='Pantalla activa'}catch{$('awake').textContent='Evita el bloqueig de pantalla'}}
 document.addEventListener('visibilitychange',lock)
 async function batch(fs=[]){
  if(busy||uploading||!db)return note('Espera que acabi la tasca actual abans d’importar.')
  busy=true;paused=false;$('list').inert=true;await lock()
- let errors=0,dupes=0
+ let errors=0,dupes=0,ocrErrors=0
  try{
  let files=[...fs].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}))
  for(let [n,f] of files.entries()){
@@ -177,9 +240,10 @@ async function batch(fs=[]){
  let order=new Map(await Promise.all(jobs.map(async i=>[i,await get('meta','order-'+i)])));jobs.sort((a,b)=>order.get(a)-order.get(b));for(let [n,i] of jobs.entries()){
  if(paused)break
  note('Retocant · '+(n+1)+' / '+jobs.length)
- try{await processOne(i)}catch(e){if(!s.cards[i])delete s.images[i];errors++;console.warn(e)}
+ try{await processOne(i, $('ocr').checked&&!ocrErrors)}catch(e){if(!s.cards[i])delete s.images[i];errors++;console.warn(e)}
+ if(s.images[i]?.ocrState==='error')ocrErrors++
  }
- await save();note((paused?'Pausa':'Lot acabat')+' · '+errors+' errors · '+dupes+' duplicats · '+(await tx('raw','getAllKeys')).filter(i=>!s.images[i]).length+' pendents de processar')
+ await save();note((paused?'Pausa':'Lot acabat')+' · '+errors+' errors · '+dupes+' duplicats'+(ocrErrors?' · '+'lectura automàtica interrompuda; pots llegir les fotos una a una':'')+' · '+(await tx('raw','getAllKeys')).filter(i=>!s.images[i]).length+' pendents de processar')
  }catch(e){note('Lot interromput. Conserva els originals i comprova l’espai disponible. '+e.message)}
  finally{busy=false;$('list').inert=false;draw();if(!uploading)await wake?.release()}
 }
@@ -244,12 +308,13 @@ let all=Object.entries(s.cards),done=all.filter(([,d])=>d.done).length
 count.textContent=Object.keys(s.images).length+' fotos · '+all.length+' fitxes · '+Object.values(s.images).filter(x=>!x.sent).length+' sense pujar · '+Object.values(s.images).filter(x=>!x.ok).length+' retalls per revisar'
 pending.className=mode?'':'active';ready.className=mode?'active':'';pending.textContent='Per revisar · '+(all.length-done);ready.textContent='Catàleg · '+done
 list.innerHTML=all.filter(([a,d])=>!!d.done===mode&&d.fields.join(' ').toLowerCase().includes(search.value.toLowerCase())).map(([a,d])=>{
-let i=d.ids.includes(sel[a])?sel[a]:d.ids[0],x=s.images[i],args="'"+a+"','"+i+"'",url=j=>'/img/'+j+'?v='+encodeURIComponent(JSON.stringify([s.images[j].q,s.images[j].k]))
+let i=d.ids.includes(sel[a])?sel[a]:d.ids[0],x=s.images[i],lines=(x.lines||[]).filter(l=>l!=='OCR no disponible'),args="'"+a+"','"+i+"'",url=j=>'/img/'+j+'?v='+encodeURIComponent(JSON.stringify([s.images[j].q,s.images[j].k]))
 return `<article><figure><img loading=lazy data-path="${url(i)}"><div class=row>${d.ids.map(j=>`<button class="thumb ${i==j?'active':''}" onclick="sel['${a}']='${j}';draw()"><img loading=lazy data-path="${url(j)}"></button>`).join('')}</div>
 ${mode?'':`<button onclick="crop(${args})">Retalla i gira</button> <button onclick="act('front',${args})">Fes portada</button><div class=row><select onchange="if(this.value)act('move',${args},{dest:this.value=='new'?'':this.value})"><option value="">Mou aquesta foto…</option>${d.ids.length>1?'<option value=new>Separa en fitxa nova</option>':''}${all.filter(([b,e])=>b!=a&&!e.done).map(([b,e])=>'<option value="'+b+'">'+esc(e.fields[0]||b)+'</option>').join('')}</select></div>`}</figure>
 <aside><button onclick="get('final','${i}').then(b=>download(b,'${i}.jpg'))">Baixa JPEG</button> <small>REF. ${a} · ${d.ids.length} FOTOS</small><p style="color:#a44920">${mode?'':(d.ids.some(j=>s.images[j].guess)?'Parella proposada per ordre. ':'')+(d.ids.some(j=>!s.images[j].ok)?'Revisa les cantonades.':'')}</p>
 ${['Títol','Format · VHS / DVD','Actors','EAN','ISBN','Referència de l’edició','Notes'].map((l,n)=>`<label>${l}<input ${mode?'readonly':''} value="${esc(d.fields[n])}" oninput="s.cards['${a}'].fields[${n}]=this.value;save()"></label>`).join('')}
-<details><summary>Text detectat · foto seleccionada</summary>${x.lines.map(esc).join(' · ')}</details>
+<details id="ocr-${a}"><summary>Text de la foto · ${lines.length?'llegit':x.ocrState==='empty'?'sense text llegible':x.ocrState==='error'||x.lines?.includes('OCR no disponible')?'lector no disponible':'pendent'}</summary><p style="white-space:pre-wrap">${esc(lines.join('\n'))}</p>${!d.done&&!d.fields[0].trim()&&ocrTitle(lines)?`<button onclick="acceptOcr(${args})">Proposa: ${esc(ocrTitle(lines))}</button>`:''}</details>
+<button onclick="readPhoto(${args})">🔎 ${lines.length?'Torna a llegir':'Llegeix aquesta foto'}</button>
 <button class=main onclick="act('${mode?'edit':'done'}',${args})">${mode?'Torna a obrir':'Valida i desa'}</button> ${mode?'':`<button onclick="act('save',${args})">Desa esborrany</button>`}</aside></article>`}).join('');document.querySelectorAll('img[data-path]').forEach(el=>observer.observe(el))}
 async function crop(a,i){key=a;selectedPhoto=i;$('spineHint').textContent='';let x=s.images[i];q=structuredClone(x.q);k=x.k;turn.textContent=k*90+'° ↶';im.onload=()=>{URL.revokeObjectURL(im.src);cv.width=im.width;cv.height=im.height;paint();editor.showModal()};im.src=URL.createObjectURL(await jpeg(resize(await source(i),850)))}
 function paint(){let [w,h]=s.images[selectedPhoto].size;ctx.drawImage(im,0,0);ctx.beginPath();for(let [u,v] of q)ctx.lineTo(u*cv.width/w,v*cv.height/h);ctx.closePath();ctx.strokeStyle='#00ffcb';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#ff722e';for(let [u,v] of q){ctx.beginPath();ctx.arc(u*cv.width/w,v*cv.height/h,10,0,7);ctx.fill()}}
