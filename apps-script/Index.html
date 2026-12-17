@@ -9,7 +9,7 @@
 <div id=drop><input hidden style="display:none" type=file multiple accept="image/*" id=files onchange="batch(this.files)"><button class=main onclick="files.click()">＋ Importa un lot</button> &nbsp; o arrossega aquí les fotos en ordre de captura</div>
 <nav><button id=pending onclick="mode=false;draw()">Per revisar</button><button id=ready onclick="mode=true;draw()">Catàleg</button><input style="width:190px;margin:0" placeholder="Cerca títol, EAN…" id=search oninput="draw()"><button onclick="sync()">Sincronitza</button></nav>
 <output id=statusline></output><main id=list></main>
-<dialog id=editor><b>Arrossega els quatre punts fins a les cantonades</b><canvas id=cv></canvas><div class=row><button onclick="k=(k+1)%4;turn.textContent=k*90+'° ↶' " id=turn></button><button onclick="editor.close()">Cancel·la</button><button class=main onclick="editor.close();act('crop',key,selectedPhoto,{q,k})">Aplica</button></div></dialog>
+<dialog id=editor><b>Arrossega els quatre punts fins a les cantonades</b><canvas id=cv></canvas><div class=row><button onclick="k=(k+1)%4;turn.textContent=k*90+'° ↶' " id=turn></button><button id=spineButton onclick="suggestSpine()">Detecta llom</button><button onclick="editor.close()">Cancel·la</button><button class=main onclick="editor.close();act('crop',key,selectedPhoto,{q,k})">Aplica</button></div><small id=spineHint aria-live=polite></small></dialog>
 <script async src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script><script>
 let s,mode=false,sel={},key,selectedPhoto,q,k,im=new Image(),ctx=cv.getContext('2d'),drag=-1
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
@@ -55,6 +55,80 @@ function corners(a){
  if(Math.min(ratio,1/ratio)>.46&&Math.min(ratio,1/ratio)<.86&&q.every(([x,y])=>x>=0&&y>=0&&x<a.width&&y<a.height))return {q,ok:[L,R,T,B].every(l=>l.hits>.54),k:ratio>1?1:0}
  }
  return {ok:false,k:0,q:[[0,0],[a.width-1,0],[a.width-1,a.height-1],[0,a.height-1]]}
+}
+// A spine is narrow. Search for two consistent long edges near the centre,
+// then find the two end edges only inside that narrow strip.
+function spineCorners(d,w,h){
+ function find(W,H,pixel){
+  const step=Math.max(1,Math.round(H/190));
+  function line(vertical,at,slope,from,to){
+   let total=0,hits=0,n=0;
+   let mid=(vertical?H:W)/2;
+   for(let v=Math.ceil(from);v<to;v+=step){
+    const u=Math.round(at+slope*(v-mid)),limit=vertical?W:H;
+    if(u<2||u>=limit-2)continue;
+    let delta=0;
+    for(let c=0;c<3;c++)delta+=Math.abs(vertical?pixel(u+2,v,c)-pixel(u-2,v,c):pixel(v,u+2,c)-pixel(v,u-2,c));
+    total+=Math.min(delta,180);hits+=delta>=57;n++;
+   }
+   return n?{score:total/n,hits:hits/n,m:slope,at}:null;
+  }
+  let candidates=[];
+  for(let x=Math.max(3,Math.floor(W*.12));x<W*.88;x+=Math.max(1,Math.floor(W/250))){
+   let best=null;
+   for(let m=-.18;m<=.181;m+=.02){const v=line(true,x,m,H*.24,H*.76);if(v&&(!best||v.score>best.score))best=v}
+   if(best&&best.hits>=.36)candidates.push(best);
+  }
+  const ends=(left,right,lo,hi)=>{
+   let best=null,margin=Math.max(1,Math.round((right.at-left.at)*.12));
+   for(let y=Math.max(3,Math.floor(lo));y<Math.min(H-3,hi);y++)
+    for(let m=-.22;m<=.221;m+=.044){
+     const shift=(y-H/2)*(left.m+right.m)/2;
+     const f=line(false,y,m,Math.max(1,left.at+shift+margin),Math.min(W-1,right.at+shift-margin));
+     if(f&&f.hits>=.44&&(!best||f.score>best.score))best=f;
+    }
+   return best;
+  };
+  let pairs=[];
+  for(const l of candidates)for(const r of candidates){
+   const width=r.at-l.at;
+   if(width<Math.max(8, W*.035)||width>Math.min(W*.48,H*.35)||Math.abs(l.m-r.m)>.11)continue;
+   const centre=Math.abs((r.at+l.at)-W)/W;
+   if(centre>.24)continue;
+   const score=Math.min(l.score,r.score)*1.6+(l.score+r.score)*.35-45*centre-55*Math.abs(l.m-r.m);
+   pairs.push({l,r,score,width});
+  }
+  pairs.sort((a,b)=>b.score-a.score);
+  function point(V,U){const x=(V.at-V.m*H/2+V.m*(U.at-U.m*W/2))/(1-V.m*U.m);return [x,U.at+U.m*(x-W/2)]}
+  let best=null;
+  for(const {l,r,width,score} of pairs.slice(0,14)){
+   const t=ends(l,r,0,H*.39),b=ends(l,r,H*.61,H);
+   if(!t||!b)continue;
+   const ratio=width/(b.at-t.at);
+   if(ratio<.045||ratio>.42)continue;
+   const p=[point(l,t),point(r,t),point(r,b),point(l,b)];
+   if(p.some(([x,y])=>!Number.isFinite(x)||x<0||y<0||x>=W||y>=H))continue;
+   const merit=score+.23*(t.score+b.score);
+   if(!best||merit>best.merit)best={p,merit};
+  }
+  return best;
+ }
+ const pixel=(x,y,c)=>d[(y*w+x)*4+c];
+ const upright=find(w,h,pixel),sideways=find(h,w,(x,y,c)=>pixel(y,x,c));
+ if(!upright&&!sideways)return null;
+ if(upright&&(!sideways||upright.merit>=sideways.merit))return {q:upright.p,k:0};
+ const [tl,tr,br,bl]=sideways.p.map(([x,y])=>[y,x]);
+ return {q:[tl,bl,br,tr],k:1};
+}
+function suggestSpine(){
+ const [W,H]=s.images[selectedPhoto].size;
+ const small=resize(im,460),w=small.width,h=small.height;
+ const d=small.getContext('2d').getImageData(0,0,w,h).data;
+ const hint=$('spineHint'),guess=spineCorners(d,w,h);
+ if(!guess){hint.textContent='No he pogut seguir els quatre cantells. Ajusta els punts a mà; no he canviat el retall.';return}
+ q=guess.q.map(([x,y])=>[Math.min(W-1,Math.round(x*W/w)),Math.min(H-1,Math.round(y*H/h))]);
+ k=guess.k;turn.textContent=k*90+'° ↶';paint();
+ hint.textContent='Revisa els quatre punts i prem Aplica si encaixen.';
 }
 function render(a,p,k){
  let [[x,y],[u,v],[r,t],[l,m]]=p,dx=u-r,dy=v-t,ex=l-r,ey=m-t,X=x-u+r-l,Y=y-v+t-m,D=dx*ey-ex*dy
@@ -177,7 +251,7 @@ ${mode?'':`<button onclick="crop(${args})">Retalla i gira</button> <button oncli
 ${['Títol','Format · VHS / DVD','Actors','EAN','ISBN','Referència de l’edició','Notes'].map((l,n)=>`<label>${l}<input ${mode?'readonly':''} value="${esc(d.fields[n])}" oninput="s.cards['${a}'].fields[${n}]=this.value;save()"></label>`).join('')}
 <details><summary>Text detectat · foto seleccionada</summary>${x.lines.map(esc).join(' · ')}</details>
 <button class=main onclick="act('${mode?'edit':'done'}',${args})">${mode?'Torna a obrir':'Valida i desa'}</button> ${mode?'':`<button onclick="act('save',${args})">Desa esborrany</button>`}</aside></article>`}).join('');document.querySelectorAll('img[data-path]').forEach(el=>observer.observe(el))}
-async function crop(a,i){key=a;selectedPhoto=i;let x=s.images[i];q=structuredClone(x.q);k=x.k;turn.textContent=k*90+'° ↶';im.onload=()=>{URL.revokeObjectURL(im.src);cv.width=im.width;cv.height=im.height;paint();editor.showModal()};im.src=URL.createObjectURL(await jpeg(resize(await source(i),850)))}
+async function crop(a,i){key=a;selectedPhoto=i;$('spineHint').textContent='';let x=s.images[i];q=structuredClone(x.q);k=x.k;turn.textContent=k*90+'° ↶';im.onload=()=>{URL.revokeObjectURL(im.src);cv.width=im.width;cv.height=im.height;paint();editor.showModal()};im.src=URL.createObjectURL(await jpeg(resize(await source(i),850)))}
 function paint(){let [w,h]=s.images[selectedPhoto].size;ctx.drawImage(im,0,0);ctx.beginPath();for(let [u,v] of q)ctx.lineTo(u*cv.width/w,v*cv.height/h);ctx.closePath();ctx.strokeStyle='#00ffcb';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#ff722e';for(let [u,v] of q){ctx.beginPath();ctx.arc(u*cv.width/w,v*cv.height/h,10,0,7);ctx.fill()}}
 function point(e){return [e.offsetX/cv.clientWidth,e.offsetY/cv.clientHeight].map((x,j)=>Math.round(Math.max(0,Math.min(1,x))* (s.images[selectedPhoto].size[j]-1)))}
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);let [u,v]=point(e),ds=q.map(([x,y])=>Math.hypot(x-u,y-v));drag=ds.indexOf(Math.min(...ds))}
