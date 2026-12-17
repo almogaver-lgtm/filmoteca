@@ -260,20 +260,31 @@ async function scanOcr(a,x,deep=false){
  }catch(e){console.warn('Filmoteca OCR',e);if(worker){Promise.resolve(worker.terminate()).catch(()=>{});worker=null}
  return {lines:[],ocrTitle:'',ocrCast:'',ocrState:'error'}}
 }
+function fillDraftFromOcr(card,imageId,result){
+ const filled=[]
+ // Only the designated front may fill draft fields; other photos still show their text.
+ if(!card||card.done||card.ids[0]!==imageId||result.ocrState!=='ok')return filled
+ for(const [index,value,label] of [[0,result.ocrTitle,'Títol'],[2,result.ocrCast,'Actors']]){
+ if(typeof value==='string'&&value.trim()&&!String(card.fields[index]||'').trim()){
+ card.fields[index]=value.trim();filled.push(label)
+ }
+ }
+ return filled
+}
 async function readPhoto(a,i){
  if(busy||uploading||!db||!s.cards[a]?.ids.includes(i))return
  busy=true;$('list').inert=true;note('Llegint el text de la foto…')
- let result
+ let result,filled=[]
  try{
  await lock()
  const x=s.images[i];result=await scanOcr(await source(i),x,true)
  if(result.ocrState!=='ok'&&x.ocrState==='ok')return
- Object.assign(x,result);await save()
- }catch(e){console.warn(e);result={ocrState:'error'}}
+ Object.assign(x,result);filled=fillDraftFromOcr(s.cards[a],i,result);await save()
+ }catch(e){console.warn(e);result={ocrState:'error'};filled=[]}
  finally{
  busy=false;$('list').inert=false;draw()
  let panel=$('ocr-'+a);if(panel)panel.open=true
- note(result?.ocrState==='ok'?'Text llegit · revisa’l abans d’aplicar-lo':result?.ocrState==='empty'?'No s’ha trobat text llegible en aquesta foto.':'El lector no ha respost. Pots tornar-ho a provar.')
+ note(filled.length?'Esborrany actualitzat: '+filled.join(' i ')+'. Revisa els camps abans de validar.':result?.ocrState==='ok'?'Text llegit · no s’ha canviat cap camp':result?.ocrState==='empty'?'No s’ha trobat text llegible en aquesta foto.':'El lector no ha respost. Pots tornar-ho a provar.')
  if(!uploading)await wake?.release()
  }
 }
