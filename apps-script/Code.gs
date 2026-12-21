@@ -24,7 +24,8 @@ function ownerOnly_() {
   return props;
 }
 
-function doGet() {
+function doGet(e) {
+  if(e&&e.parameter.view)return publicRead_(e.parameter);
   studioAccess_();
   return HtmlService.createHtmlOutputFromFile('Index').setTitle('Filmoteca')
     .addMetaTag('viewport','width=device-width, initial-scale=1');
@@ -508,3 +509,35 @@ function legacy26_(write){
  },p);
 }
 
+
+function publicRead_(q){
+  const json=x=>ContentService.createTextOutput(JSON.stringify(x)).setMimeType(ContentService.MimeType.JSON);
+  try{
+    const p=PropertiesService.getScriptProperties(), cache=CacheService.getScriptCache();
+    if(p.getProperty('FILMOTECA_FOLDER')!=='__FOLDER_ID__')throw Error();
+    ownerSession09_=cache.get('privateDrive09');
+    if(!ownerSession09_)throw Error();
+    const photo=q.view==='photo';
+    if(!photo&&q.view!=='catalog')return json({error:'invalid'});
+    const key='view1:'+q.id;
+    if(photo&&(!UUID_RE_.test(q.id)&&!PHOTO_RE_.test(q.id)||!/^\d{1,3}$/.test(q.n)))return json({error:'invalid'});
+    if(photo){
+      const hit=cache.get(key);
+      if(hit){
+        const row=JSON.parse(hit),v=galleryVisibility09_(p,q.id),name=row.photos[Number(q.n)];
+        if(!name||v.row||v.photos.includes(name))return json({error:'hidden'});
+        return json({jpeg:readFilmotecaPhoto_(p,name)});
+      }
+    }
+    const out=[];
+    for(const r of gallerySnapshotMap09_(p).values()){
+      if(photo&&r.id!==q.id)continue;
+      const v=galleryVisibility09_(p,r.id),photos=r.photos.filter(n=>!v.photos.includes(n));
+      if(v.row||!photos.length||!r.fields[0].trim())continue;
+      if(photo){const name=photos[Number(q.n)];return name?json({jpeg:readFilmotecaPhoto_(p,name)}):json({error:'missing'})}
+      cache.put('view1:'+r.id,JSON.stringify({photos}),60);
+      out.push({id:r.id,title:r.fields[0],format:r.fields[1],actors:r.fields[2],updated:r.updated,total:photos.length});
+    }
+    return photo?json({error:'missing'}):json({rows:out});
+  }catch(e){return json({error:'unavailable'})}finally{ownerSession09_=null}
+}

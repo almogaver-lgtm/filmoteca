@@ -1,6 +1,14 @@
-# Filmoteca 0.9.5
+# Filmoteca
 
-El codi actual de l’aplicació de catàleg VHS i DVD és a [apps-script](apps-script/). Correspon a la versió 27 de Google Apps Script, publicada el 20 de desembre de 2026. El carrusel és circular, ordena els títols alfabèticament i tria una portada inicial aleatòria.
+## Catàleg públic
+
+GitHub Pages serveix `docs/index.html` i `docs/catalog.js`. La vista pública consulta la implementació 28 de Google Apps Script amb peticions GET sense credencials. Mostra les fitxes amb títol i fotografies visibles, permet consultar les imatges i aplica la cerca, el filtre de format i l’ordre abans de paginar de 12 en 12. No conté eines d’edició ni dades del registre desades al repositori.
+
+Per mantenir les dues implementacions separades, conserva l’URL privada de gestió i l’URL pública de consulta. La segona s’executa com a desplegador amb accés anònim. La ruta `view=catalog` retorna els camps públics i `view=photo` resol una foto visible per fitxa i posició. L’accés a l’estudi requereix una identitat autoritzada. La lectura depèn de l’activador del compte d’emmagatzematge. Si es canvia l’URL pública, cal actualitzar `endpoint` a `docs/catalog.js`. Executa també `node public.cjs` des de `apps-script` per comprovar les restriccions de consulta.
+
+## Administració 0.9.5
+
+El codi és a [apps-script](apps-script/). L’estudi privat continua a la versió 27 de Google Apps Script, publicada el 20 de desembre de 2026. El carrusel és circular, ordena els títols alfabèticament i tria una portada inicial aleatòria.
 
 ## Restauració
 
@@ -16,4 +24,5 @@ Des de la carpeta `apps-script`, executa amb Node.js els fitxers `acces.cjs`, `c
 
 ## Versions anteriors
 
-La pàgina estàtica de `docs/` i els fitxers Python i Docker de l’arrel corresponen a versions anteriors. Les fotografies i el catàleg es desen a Google Drive i queden fora d’aquest repositori.
+Els fitxers Python i Docker de l’arrel corresponen a versions anteriors. Les fotografies i el catàleg es desen a Google Drive i queden fora d’aquest repositori.
+
