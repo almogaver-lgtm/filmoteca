@@ -55,7 +55,31 @@ $('left').onclick=()=>move(-1);$('right').onclick=()=>move(1);
 $('close').onclick=()=>viewer.close();
 viewer.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(e.key==='ArrowRight'?1:-1)}};
 views.onscroll=page;
+// Prefer exact title pages. Resolve ambiguous editions only with supporting metadata.
+const imdbTitles=new Map([
+  ['HOMBRES DE HONOR','tt0203019'],['EL PADRINO','tt0068646'],
+  ['EL GUERRERO N 13','tt0120657'],['PLATOON','tt0091763'],
+  ['PRUEBA DE VIDA','tt0228750'],['SEIS DIAS SIETE NOCHES','tt0120828'],
+  ['THE POINT MEN','tt0254703']
+]);
+function imdbLink(r){
+  const key=r.title.toUpperCase().normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/[^A-Z0-9]+/g,' ').trim();
+  const cast=r.actors||'',vhs=/^VHS$/i.test(r.format);
+  let id=imdbTitles.get(key);
+  if(key==='INSTINTO'&&(vhs||/hopkins|gooding/i.test(cast)))id='tt0128278';
+  if(key==='SNAKE EYES'&&(vhs||/nicolas cage|gary sinise/i.test(cast)))id='tt0120832';
+  if(key==='TITANES'&&(vhs||/denzel washington/i.test(cast)))id='tt0210945';
+  if(key==='STALINGRADO'&&(vhs||/kretschmann|dana vávrová/i.test(cast)))id='tt0108211';
+  if(key==='TAXI'&&/naceri|diefenthal/i.test(cast))id='tt0152930';
+  if(/^tt\d{7,10}$/.test(r.imdbId||''))id=r.imdbId;
+  const a=$('imdb');
+  const q=key==='CLASICOS ANIMADOS POPEYE'?'Popeye':r.title.trim();
+  a.href=id?'https://www.imdb.com/title/'+id+'/':'https://www.imdb.com/find/?'+new URLSearchParams({q,s:'tt'});
+  $('imdbAction').textContent=id?'Més informació':'Cerca el títol';
+  a.setAttribute('aria-label',(id?'Veure a IMDb':'Cercar a IMDb')+' · '+r.title+' (pestanya nova)');
+}
 function openCard(i){
+  imdbLink(rows[i]);
   const r=rows[i];$('name').textContent=r.title;$('info').textContent=[r.format,r.actors].filter(Boolean).join(' · ');
   views.replaceChildren();
   for(let n=0;n<r.total;n++){

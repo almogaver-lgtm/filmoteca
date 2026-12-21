@@ -61,6 +61,12 @@ footer{display:flex;justify-content:space-between;gap:16px;color:var(--muted);bo
 .mast-import{display:inline-flex;align-items:center;gap:4px;text-decoration:none;flex-shrink:0}
 body{margin:0;background:var(--bg)}.shelf-tools{flex-wrap:wrap}select{font:500 13px system-ui;color:var(--paper);background:#201c18;border:1px solid var(--line);border-radius:24px;padding:9px 10px;cursor:pointer}select:hover{border-color:var(--amber)}
 #more:not([hidden]){display:flex;margin:32px auto 0}#viewer{width:min(640px,96vw);max-width:96vw;max-height:94dvh;padding:16px;background:#1a1613;border:1px solid var(--line);border-radius:18px;color:var(--paper)}#viewer::backdrop{background:#080604ed}#viewer header,#controls{display:flex;justify-content:space-between;align-items:center;gap:12px}#viewer h2{font:normal clamp(20px,4vw,30px) var(--display);margin:0;overflow-wrap:anywhere}#viewer p{color:var(--muted);margin:8px 0 14px}#views{display:flex;overflow:auto;scrollbar-width:none;scroll-snap-type:x mandatory;overscroll-behavior:contain}#views img{flex:none;width:100%;height:60dvh;object-fit:contain;scroll-snap-align:center;scroll-snap-stop:always}#controls{margin-top:10px}#controls[hidden]{display:none}body:has(dialog[open]){overflow:hidden}.poster:not([src]),#views img:not([src]){background:linear-gradient(130deg,#30251d,#171411);color:var(--muted);padding:15px;font:14px/1.5 system-ui}#viewer button{flex:none}#viewer button:disabled{opacity:.35}#result{letter-spacing:0}#current{color:var(--paper)}
+
+.film-meta{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin:6px 0 12px}
+#viewer .film-meta p{margin:0;min-width:0;flex:1 1 5rem;overflow-wrap:anywhere}
+#imdb{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 6px;color:var(--amber);font:500 14px system-ui;text-decoration:none;border-radius:8px;white-space:nowrap}
+#imdb strong{font:900 14px/1 system-ui;letter-spacing:-.04em;background:#f5c518;color:#15120e;border-radius:4px;padding:4px 5px}
+#imdb:hover,#imdb:focus-visible{background:#332a20;color:var(--paper)}
 </style><div class="edition">
 <a class="skip" href="#prestatgeria">Salta a la prestatgeria</a>
 <header class="mast wrap">
@@ -103,4 +109,4 @@ body{margin:0;background:var(--bg)}.shelf-tools{flex-wrap:wrap}select{font:500 1
   </section>
 </main>
 <footer class="wrap"><span>FILMOTECA / VHS + DVD</span><span>Col·lecció de cinema</span></footer>
-<dialog id="viewer" aria-labelledby="name"><header><h2 id="name"></h2><button class="round" id="close" aria-label="Tanca">×</button></header><p id="info"></p><div id="views"></div><div id="controls"><button class="round" id="left" aria-label="Foto anterior">‹</button><span id="number"></span><button class="round" id="right" aria-label="Foto següent">›</button></div></dialog></div><script src="catalog.js"></script></body></html>
+<dialog id="viewer" aria-labelledby="name"><header><h2 id="name"></h2><button class="round" id="close" aria-label="Tanca">×</button></header><div class="film-meta"><p id="info"></p><a id="imdb" target="_blank" rel="noopener noreferrer"><strong>IMDb</strong> <span id="imdbAction"></span> <span aria-hidden="true">↗</span></a></div><div id="views"></div><div id="controls"><button class="round" id="left" aria-label="Foto anterior">‹</button><span id="number"></span><button class="round" id="right" aria-label="Foto següent">›</button></div></dialog></div><script src="catalog.js?v=imdb1"></script></body></html>
