@@ -67,6 +67,11 @@ body{margin:0;background:var(--bg)}.shelf-tools{flex-wrap:wrap}select{font:500 1
 #imdb{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 6px;color:var(--amber);font:500 14px system-ui;text-decoration:none;border-radius:8px;white-space:nowrap}
 #imdb strong{font:900 14px/1 system-ui;letter-spacing:-.04em;background:#f5c518;color:#15120e;border-radius:4px;padding:4px 5px}
 #imdb:hover,#imdb:focus-visible{background:#332a20;color:var(--paper)}
+footer.wrap{align-items:center;flex-wrap:wrap}
+.admin-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:24px;color:var(--paper);font:500 14px system-ui;letter-spacing:normal;text-decoration:none;background:#201b16}
+.admin-link svg,.admin-link span{color:var(--amber)}
+.admin-link:hover,.admin-link:focus-visible{border-color:var(--amber);background:#35281e}
+@media(max-width:740px){footer.wrap{flex-direction:column;gap:8px}.admin-link{margin-top:8px}}
 </style><div class="edition">
 <a class="skip" href="#prestatgeria">Salta a la prestatgeria</a>
 <header class="mast wrap">
@@ -108,5 +113,5 @@ body{margin:0;background:var(--bg)}.shelf-tools{flex-wrap:wrap}select{font:500 1
     <div class="shelf" id="shelf"></div><button hidden id="more" class="pill">Carrega’n més ↓</button>
   </section>
 </main>
-<footer class="wrap"><span>FILMOTECA / VHS + DVD</span><span>Col·lecció de cinema</span></footer>
+<footer class="wrap"><span>FILMOTECA / VHS + DVD</span><span>Col·lecció de cinema</span><a class="admin-link" href="https://script.google.com/macros/s/AKfycbzT_lLzN98Vwb-iJJF81WKYQ0qidZMlY-c7lsweohSKFFmznf91D0glCqCxu1Gvvm_qSw/exec" target="_blank" rel="noopener noreferrer" aria-label="Administració · Entra amb Google (pestanya nova)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg>Entra amb Google <span aria-hidden="true">↗</span></a></footer>
 <dialog id="viewer" aria-labelledby="name"><header><h2 id="name"></h2><button class="round" id="close" aria-label="Tanca">×</button></header><div class="film-meta"><p id="info"></p><a id="imdb" target="_blank" rel="noopener noreferrer"><strong>IMDb</strong> <span id="imdbAction"></span> <span aria-hidden="true">↗</span></a></div><div id="views"></div><div id="controls"><button class="round" id="left" aria-label="Foto anterior">‹</button><span id="number"></span><button class="round" id="right" aria-label="Foto següent">›</button></div></dialog></div><script src="catalog.js?v=imdb1"></script></body></html>
