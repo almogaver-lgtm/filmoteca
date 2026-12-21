@@ -1,0 +1,1480 @@
+<!doctype html><html lang="ca"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Filmoteca · Estudi 0.9</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1220px;padding:3vw;background:#f6f4ee;color:#192f2d;font:15px/1.5 system-ui}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #bec7c1;padding-bottom:18px}h1{font:normal 44px Georgia;margin:0;letter-spacing:-2px}small,label{font-size:12px;font-weight:600;letter-spacing:.04em}button,select,input{font:inherit;border:1px solid #c9d0ca;background:white;color:inherit;padding:10px 14px;border-radius:9px;max-width:100%}button,summary,select{cursor:pointer}button:hover,button.active{border-color:#177460;background:#e1eee6}button.main{background:#154e43;color:white}button.main:hover{background:#28695b}input{display:block;width:100%;margin:4px 0 11px;font-size:15px;font-weight:400}nav,details{margin:18px 0}article,details{background:#fff;border-radius:18px;padding:22px;margin-bottom:20px}article{display:grid;grid-template-columns:1fr 1.2fr;gap:26px}img{aspect-ratio:4/5;width:100%;display:block;border-radius:9px}figure{margin:0;min-width:0}.thumb{width:64px;padding:3px}aside{min-width:0;overflow-wrap:anywhere}.row{margin:10px 0}.row label{flex:1;min-width:120px}article details{padding:0}summary{font-weight:600}output{color:#943b18;white-space:pre-line}canvas{width:100%;touch-action:none}dialog{border:none;border-radius:16px;width:min(760px,94vw)}dialog::backdrop{background:#102320ad}#drop{border:1px dashed #829e91;padding:25px;text-align:center;border-radius:14px;margin-top:24px}#list:empty:after{content:'Cap fitxa en aquesta vista.'}select{max-width:210px}progress{accent-color:#196655} @media(max-width:710px){article{grid-template-columns:1fr}h1{font-size:36px}}
+body{background:#faf9f5;color:#212e30;font-size:16px}.notice{background:#daede4;border-radius:16px;padding:14px 18px}.back{color:#203132}.main{background:#203132;color:white}button{min-height:40px}#statusline{display:block;min-height:1.75rem;margin:.5rem 0}#list{margin-bottom:3rem}#aiReview{max-width:min(36rem,calc(100vw - 1.5rem));color:#212e30;border:1px solid #bec7c1;border-radius:18px;padding:20px}#aiReview input{width:100%;margin-bottom:.5rem}#aiReview .row{margin:8px 0}.actions{padding:.75rem 0}.actions a{color:#154e43} [hidden]{display:none!important}</style><style>
+:root{color-scheme:dark;--paper:#f8efdc;--muted:#c2b5a2;--line:#534438;--amber:#f6cb8d}
+body{background:radial-gradient(ellipse at 68% 0,#41281e,transparent 36rem),#141210;color:var(--paper);padding:clamp(16px,4vw,48px)}
+header{border-color:var(--line);align-items:center}header h1{font-size:clamp(35px,5vw,56px);letter-spacing:-.06em}header h1 span{color:var(--amber)!important}header small{color:var(--muted)}header small[aria-label="Versió"]{text-transform:uppercase;letter-spacing:.1em;color:var(--amber)}
+.notice{background:#251d16;border:1px solid var(--line);color:var(--muted);padding:14px 17px;border-radius:12px}.notice b{color:var(--paper)}.back,.notice a,.actions a{color:var(--amber);text-underline-offset:3px}
+#drop{background:linear-gradient(135deg,#37271b,#231c16);border-color:#936d48;border-radius:15px;padding:clamp(18px,4vw,38px);animation:studio-in .56s ease-out both}
+article,details,dialog,#aiReview{background:#221b16;color:var(--paper);border:1px solid var(--line)}article details{background:transparent;border:none}button,select,input{background:#191511;color:var(--paper);border-color:var(--line)}button:hover,button.active{background:#3c2a1e;border-color:var(--amber)}button{min-height:44px;transition:background .22s,border-color .22s,transform .25s}button:active{transform:scale(.97)}button.main,.main{background:var(--amber);color:#251b11;border-color:transparent;font-weight:650}button.main:hover{background:#ffdfaf;color:#251b11}
+button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--amber);outline-offset:3px}input::placeholder{color:var(--muted)}output{color:#f5b391}progress,input[type="checkbox"]{accent-color:var(--amber)}
+dialog::backdrop{background:#110d0bd9;backdrop-filter:blur(7px)}#list:empty:after{color:var(--muted)}
+@keyframes studio-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+@media(max-width:650px){
+  body{font-size:1rem}header small,small,label{font-size:.9375rem;line-height:1.4}
+  button,select,input{font-size:1rem}button,select{min-height:48px}.row label{min-width:min(100%,130px)}article{padding:14px;gap:16px}article h2{font-size:1.5rem}
+  #editor,#aiReview{position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:calc(100dvh - 12px);padding:16px 16px max(20px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0;margin:0;overflow:auto;overscroll-behavior:contain}
+}
+
+.film-sheet{width:min(720px,94vw);max-height:calc(100dvh - 26px);overflow:auto;overscroll-behavior:contain}
+.film-sheet-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.film-sheet-top h2{margin:.25rem 0;font:normal clamp(1.7rem,5vw,2.4rem)/1.07 Georgia;overflow-wrap:anywhere}
+.film-sheet-top form{margin:0}.film-sheet-top button,.film-page-controls button{width:48px;height:48px;padding:0;border-radius:50%;font-size:1.55rem}
+.film-context,.lot-hint{color:var(--muted)}#lotSummary{color:var(--amber);font-weight:680}
+.lot-group{border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px 0}
+.lot-group h3,.lot-hint{margin:0 0 8px}.lot-photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(88px,100%),1fr));gap:7px;list-style:none;padding:0;margin:0 0 10px}.lot-photos img{height:clamp(84px,24vw,144px);aspect-ratio:auto;object-fit:contain;background:#15110f}.lot-photos strong{display:block;font-size:.875rem;overflow-wrap:anywhere}
+.lot-tools button{margin-top:5px;font-size:.8125rem;padding:4px 5px;width:100%;min-height:44px}.lot-submit{position:sticky;bottom:0;background:#221b16;padding:10px 0 0}.lot-submit button{width:100%}
+.photo-view{display:block;position:relative;width:100%;padding:0;text-align:left;background:#15110f}.photo-view img{object-fit:contain}.photo-view span{position:absolute;bottom:8px;left:8px;background:#1a1410;color:var(--paper);padding:5px 8px;border-radius:6px}.selected-photo{color:var(--amber)}
+.film-pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;touch-action:pan-x pan-y pinch-zoom;scrollbar-width:none;margin:12px 0}
+.film-pages>div{flex:0 0 100%;min-width:0;display:grid;place-items:center;scroll-snap-align:start;scroll-snap-stop:always;background:#15110f;border-radius:12px;min-height:135px}
+.film-pages img{width:100%;height:min(56dvh,490px);aspect-ratio:auto;object-fit:contain}
+.film-page-controls{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
+.film-page-controls output{color:var(--amber);font-weight:650}.film-page-controls button:disabled{opacity:.42}
+@media(max-width:650px){.film-sheet{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:calc(100dvh - 12px);padding:14px 14px max(16px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0}}
+
+.studio-header{min-height:77px;align-items:center;padding:0 0 15px}
+.studio-header .back{display:inline-flex;align-items:center;min-height:48px;text-decoration:none}
+.studio-kicker{font:600 .76rem ui-monospace,monospace;letter-spacing:.14em;color:var(--amber);margin:0 0 5px}
+.studio-header h1{line-height:.95}.studio-storage{margin:12px 0;color:var(--muted);font-size:.875rem}
+#drop{margin-top:0;text-align:left;border-style:solid;padding:12px}#drop .main{width:100%;min-height:50px}
+.studio-tabs{gap:7px;margin:12px 0}.studio-tabs button{border-radius:100px;min-height:48px}
+#statusline{margin:2px 0 9px;min-height:0}#statusline:empty{display:none}
+#list{margin-bottom:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:10px}
+#list:empty:after{content:none}.studio-empty{color:var(--muted);padding:10px 0}
+.studio-card{padding:10px;display:grid;grid-template-columns:minmax(90px,31%) minmax(0,1fr);gap:12px;margin:0;align-items:start}
+.studio-cover img{aspect-ratio:4/5}.studio-cover span{font-size:.8125rem;background:#140f0dec}.studio-cover{padding:0!important}
+.studio-fields{min-width:0}.studio-fields>label{display:block;color:var(--muted)}.studio-fields input,.studio-fields select{width:100%;margin:1px 0 7px;min-height:45px;padding:8px}
+.studio-fields select{max-width:none}.studio-tools{margin:0 0 6px}.studio-tools button{width:100%}.fields-extra{background:transparent;border:0;border-radius:0;padding:0!important;margin:6px 0 10px}.fields-extra summary,.studio-more>summary{min-height:44px;padding:10px 0;color:var(--muted)}
+.studio-save{width:100%;min-height:48px!important}.studio-more{margin:12px 0;padding:0 12px}.studio-more input{width:auto;flex:1}
+.is-saved{align-items:center}.is-saved h2{margin:0 0 4px;line-height:1.13;font:400 clamp(1.25rem,5vw,1.9rem) Georgia;overflow-wrap:anywhere}.is-saved p{margin:0;color:var(--muted);font-size:.9rem}
+#driveLinks a{color:var(--amber)}
+@media(max-width:365px){.studio-card{grid-template-columns:85px minmax(0,1fr);gap:8px}.studio-tools button,.studio-save{padding-inline:7px}.studio-cover span{left:4px;padding:4px}}
+
+</style>
+<style>#work09[hidden],#front09[hidden]{display:none!important}body:has(#front09:not([hidden])){max-width:none;padding:0;background:#141210}#back09{margin-bottom:14px}</style><div id="front09"></div><aside id="uploadToast09" role="status" aria-live="polite" hidden><span id="uploadMsg09"></span><button id="toggle24" type="button" hidden style="padding:5px 10px;border-radius:20px;background:#fff;color:#233c38;font-size:13px">Pausa</button><button id="uploadDismiss09" type="button" aria-label="Tanca l’avís de desament" hidden>×</button></aside><style>#uploadToast09[hidden]{display:none!important}#uploadToast09{position:fixed;z-index:90;inset:auto max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) auto;max-width:min(24rem,calc(100vw - 24px));display:flex;align-items:center;gap:8px;padding:10px 13px;background:#203132;color:white;border:1px solid #718783;border-radius:12px;box-shadow:0 6px 24px #0004;font:600 .85rem/1.35 system-ui;pointer-events:none}#uploadToast09 button{min-height:32px;min-width:32px;padding:0;pointer-events:auto}.studio-card[aria-busy="true"]{opacity:.68}</style><div id="work09" hidden><button id="back09" type="button">← Filmoteca</button><header class="studio-header"><div><p class="studio-kicker">FILMOTECA · 0.9.5</p><h1>Estudi</h1></div></header>
+<p id="storageMode" class="studio-storage">Prova en aquesta pestanya · No es desa al Drive.</p>
+<div id="drop"><input hidden style="display:none" type="file" multiple accept="image/*" id="files"><button class="main" type="button" onclick="files.click()">＋ Importa fotos</button></div>
+<nav class="studio-tabs" aria-label="Estat de les fitxes"><button id="pending" onclick="mode=false;draw()">Per revisar</button><button id="ready" onclick="showDriveCatalog()">Catàleg</button></nav>
+<button class="main" id="saveLotButton09" type="button" onclick="saveLot09()" style="min-height:48px;width:100%;margin-bottom:10px" hidden>Desa-les totes al Drive</button>
+<output id="statusline" aria-live="polite"></output><main id="list"></main><aside id="catalogControls" class="studio-empty" hidden></aside>
+<details class="studio-more"><summary>Més opcions</summary><div class="row"><input placeholder="Cerca pel·lícules…" aria-label="Cerca pel·lícules" id="search" oninput="draw()"><button id="exportLocal" onclick="download(csv(),'Filmoteca.csv')">Baixa CSV</button><button id="pauseJob" onclick="paused=true" hidden>Pausa</button><button id="resumeJob" onclick="batch()" hidden>Reprèn</button><small id="count"></small><small id="awake"></small></div></details>
+<p id="driveLinks" hidden></p>
+</div><style>.lot-photos.three-photos{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.lot-move{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:5px}.lot-move button{min-height:44px;width:100%;padding:0;font-size:1.15rem;border-radius:8px}.lot-move button:disabled{opacity:.34;transform:none}.lot-group .lot-role{min-height:2.4em;font-size:clamp(.65rem,2.7vw,.85rem);line-height:1.15;margin-top:5px;overflow-wrap:normal}.lot-advanced{display:none}#lotReview.adjusting .lot-advanced{display:block}#adjustLot{border:none;background:none;padding:0;margin:9px 0}#adjustLot summary{padding:9px 0;color:var(--muted)}</style><dialog id="lotReview" class="film-sheet" aria-labelledby="lotTitle">
+<div class="film-sheet-top"><h2 id="lotTitle">Revisa el lot</h2><form method="dialog"><button aria-label="Tanca la revisió" autofocus>×</button></form></div>
+<p class="film-context">Mou les fotos amb les fletxes: portada, llom i contraportada.</p>
+<p id="lotSummary" aria-live="polite"></p><details id="adjustLot"><summary>Ajusta grups</summary><p class="lot-hint">Separa o ajunta grups només si la proposta no és correcta.</p><button id="reverseLot" type="button">Inverteix l’ordre del lot</button></details>
+<div id="lotRows"></div><div class="lot-submit"><button class="main" type="button" id="acceptLot">Continua a les fitxes</button></div>
+</dialog>
+<dialog id="filmGallery" class="film-sheet" aria-labelledby="galleryTitle">
+<div class="film-sheet-top"><h2 id="galleryTitle">Fotos de la pel·lícula</h2><form method="dialog"><button aria-label="Tanca les fotos" autofocus>×</button></form></div>
+<div class="film-pages" id="galleryPages" tabindex="0" aria-label="Fotos. Llisca de costat o utilitza les fletxes"></div>
+<div class="film-page-controls"><button id="galleryPrev" aria-label="Foto anterior">‹</button><output id="galleryCount" aria-live="polite"></output><button id="galleryNext" aria-label="Foto següent">›</button></div>
+<button id="galleryEdit" class="main" type="button">Edita la fitxa</button>
+</dialog>
+<dialog id="filmEdit09" class="film-sheet" aria-labelledby="filmEditTitle09"><form id="filmEditForm09"><div class="film-sheet-top"><h2 id="filmEditTitle09">Edita la fitxa</h2><button id="filmEditClose09" type="button" aria-label="Tanca l’editor">×</button></div><p id="filmEditStatus09" role="status" aria-live="polite"></p><fieldset id="filmEditBody09" disabled style="border:0;margin:0;padding:0;min-width:0"><div class="studio-fields" id="filmEditFields09"></div><h3>Fotos</h3><div id="filmEditPhotos09" class="lot-photos"></div><label> Afegeix fotos <input id="filmEditAdd09" type="file" accept="image/*" multiple></label><div class="row"><button id="filmDelete09" type="button">Elimina la fitxa</button><button id="filmEditSave09" class="main" type="submit">Desa els canvis</button></div></fieldset></form></dialog><style>#filmEditPhotos09{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px}#filmEditPhotos09 section{min-width:0;display:grid;gap:6px;align-content:start}#filmEditPhotos09 img{width:100%;height:130px;object-fit:contain}#filmEditPhotos09 button,#filmEdit09 button,.discardPhoto09{min-height:44px}#filmEdit09 #filmEditBody09>label{display:block;margin:12px 0}.discardPhoto09{font-size:.77rem;padding:5px;width:100%;margin-top:5px}</style><dialog id="retireDialog09" class="film-sheet"><h2>Retira de la galeria</h2><p id="retireText09"></p><p id="retireStatus09" role="status" aria-live="polite"></p><div class="row"><button id="retireCancel09" type="button">Cancel·la</button><button id="retireConfirm09" class="main" type="button">Retira</button></div></dialog><dialog id="restoreDialog09" class="film-sheet"><div class="film-sheet-top"><h2>Elements retirats</h2><form method="dialog"><button aria-label="Tanca els elements retirats">×</button></form></div><p>Els originals continuen al Drive.</p><div id="restorable09" aria-live="polite"></div></dialog><dialog id=editor><b>Arrossega els quatre punts fins a les cantonades</b><canvas id=cv></canvas><button type="button" id="cropPreviewButton09" onclick="showCropPreview09()">Previsualitza el retall</button><canvas id="cropPreview09" aria-label="Previsualització del retall" style="width:auto;max-width:100%;margin:1rem auto;max-height:44vh;object-fit:contain;display:block" hidden></canvas><div class=row><button onclick="k=(k+1)%4;turn.textContent=k*90+'° ↶';if(!document.getElementById('cropPreview09').hidden)showCropPreview09() " id=turn></button><button id=spineButton onclick="suggestSpine()">Detecta llom</button><button onclick="editor.close()">Cancel·la</button><button class=main onclick="editor.close();applyCropEdit09()">Aplica</button></div><small id=spineHint aria-live=polite></small></dialog>
+<dialog id="aiReview" aria-labelledby="aiReviewTitle"><h2 id="aiReviewTitle">Revisa la portada amb ChatGPT</h2><p>No s’envia cap foto automàticament. Descarrega aquesta portada i adjunta-la a la teva conversa de Filmoteca.</p><div class="row"><button id="reviewDownload" type="button">Descarrega la portada seleccionada</button><button id="reviewCopy" type="button">Copia la petició</button></div><p><label for="reviewUrl">Enllaç del xat privat de Filmoteca</label><br><input id="reviewUrl" type="url" inputmode="url" placeholder="https://chatgpt.com/c/…" autocomplete="off"></p><div class="row"><button id="reviewSet" type="button">Desa l’enllaç</button><a id="reviewOpen" class="back" target="_blank" rel="noopener noreferrer" hidden>Obre el xat de Filmoteca</a><button type="button" onclick="document.getElementById('aiReview').close()">Tanca</button></div><p id="reviewNote" role="status"></p></dialog>
+<script>
+let s,mode=false,sel={},key,selectedPhoto,q,k,im=new Image(),ctx=cv.getContext('2d'),drag=-1
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+let observer=new IntersectionObserver(entries=>entries.forEach(async e=>{if(!e.isIntersecting)return;let el=e.target;observer.unobserve(el);try{let src=await blob(el.dataset.path);const display=el.closest('.studio-cover')?await filmThumb09(src):src;if(display!==src){el.style.objectFit='cover';URL.revokeObjectURL(src);}else el.onload=()=>URL.revokeObjectURL(src);el.src=display}catch{el.alt='No disponible'}}))
+const $=i=>document.getElementById(i)
+let db,busy=false,wake,worker,paused=false,uploading=false,savingLot09=false,lotSaveCaption09=''
+s={cards:{},images:{}}
+const driveEnabled=!!window.google?.script?.run;
+const stores={meta:new Map(),raw:new Map(),final:new Map()};
+let studioDb=null;
+async function tx(name,op,...args){
+ if(studioDb)return new Promise((ok,fail)=>{
+   const w=studioDb.transaction(name,(op==='put'||op==='delete')?'readwrite':'readonly');
+   const request=w.objectStore(name)[op](...args);
+   w.oncomplete=()=>ok(request.result);w.onabort=w.onerror=()=>fail(w.error||request.error);
+ });
+ const p=stores[name];
+ if(op==='getAllKeys')return Array.from(p.keys());
+ if(op==='get')return p.get(args[0]);
+ if(op==='delete')return p.delete(args[0]);
+ if(op==='put'){p.set(args[1],args[0]);return args[1]}
+}
+let filmEditState09=null,editWorking09=false,cropEditPhoto09=null;
+const get=(store,i)=>tx(store,'get',i),put=(store,i,x)=>tx(store,'put',x,i);
+const save=()=>put('meta','state',s);
+async function discardDraft09(card,id){
+ const d=s.cards[card];if(!d||d.done||!d.ids.includes(id)||busy||card===activeDraft09)return;
+ if(!confirm('Descartar aquesta foto pendent? L’original del dispositiu no es tocarà.'))return;
+ detach24(card);d.ids=d.ids.filter(n=>n!==id);delete s.images[id];if(!d.ids.length)delete s.cards[card];
+ try{await Promise.all([tx('raw','delete',id),tx('final','delete',id),tx('meta','delete','order-'+id),tx('meta','delete','placement-'+id)]);await save();note('Foto pendent descartada.');}catch(e){note('No s’ha pogut actualitzar l’importació: '+e.message)}
+ finally{draw();}
+}
+function discardDraftUI09(card,draft){return `<details><summary>Descarta fotos pendents</summary>${draft.ids.map((id,i)=>`<button type="button" class="discardPhoto09" onclick="discardDraft09('${card}','${id}')">Descarta ${i===0?'la portada':i===draft.ids.length-1?'la contraportada':'el llom'}</button>`).join('')}</details>`}
+
+let writeWarning=false;
+const note=m=>$('statusline').textContent=lotSaveCaption09?(lotSaveCaption09+' · '+m):m;
+let activeDraft09=null,uploadIndicatorTimer09;const draftQueue09=new Set();
+function uploadIndicator09(msg,settled=false,error=false){
+ if((draftQueue09.size||activeDraft09)&&settled&&!error)return;clearTimeout(uploadIndicatorTimer09);const box=$('uploadToast09');$('uploadMsg09').textContent=msg;box.hidden=false;$('uploadDismiss09').hidden=!settled;
+ if(settled&&!error)uploadIndicatorTimer09=setTimeout(()=>{box.hidden=true;},4200);
+}
+$('uploadDismiss09').onclick=()=>$('uploadToast09').hidden=true;
+function applyDraftLocks09(){
+ for(const row of $('list').querySelectorAll('[data-draft09]')){
+   const id=row.dataset.draft09,active=id===activeDraft09,queued=draftQueue09.has(id);
+   row.inert=active;row.setAttribute('aria-busy',String(active));
+   const button=row.querySelector('.studio-save');if(button){button.disabled=active||queued;button.textContent=active?'Desant…':queued?'En cua':driveEnabled?'Desa al Drive':'Valida la prova';}
+ }
+}
+// La cua comparteix la transacció d'estat de les fitxes. Mai hi escrivim base64.
+let running24=false, enqueuing24=0, stop24=false, failure24='', waitEnd24;
+function refresh24(){
+ const n=draftQueue09.size+(activeDraft09&&!s.cards[activeDraft09]?.done?1:0);
+ const b=$('toggle24');
+ b.hidden=!n;b.textContent=stop24?'Reprèn ('+n+')':'Pausa ('+n+')';
+ $('saveLotButton09').disabled=busy;
+ if(n){clearTimeout(uploadIndicatorTimer09);$('uploadToast09').hidden=false;$('uploadDismiss09').hidden=true;}
+ if(stop24&&n)$('uploadMsg09').textContent=failure24||'Cua en pausa';
+}
+function sync24(){
+ s.uploadQueue24=[...new Set([activeDraft09,...draftQueue09].filter(id=>id&&s.cards[id]&&!s.cards[id].done))];
+ s.paused24=stop24;
+ refresh24();applyDraftLocks09();
+ return save();
+}
+function detach24(id){
+ if(draftQueue09.delete(id)){
+   s.uploadQueue24=(s.uploadQueue24||[]).filter(x=>x!==id);
+   refresh24();applyDraftLocks09();
+   note('Fitxa fora de la cua mentre l’edites. Torna a prémer Desa quan acabis.');
+   if(!draftQueue09.size&&!activeDraft09)stop24=false;
+   if(!draftQueue09.size&&!activeDraft09)uploadIndicator09('Fitxa pendent de revisió.',true);
+   save().catch(localError24);
+ }
+}
+function localError24(){
+ stop24=true;failure24='No s’ha pogut desar la cua local. Conserva els originals.';
+ uploadIndicator09(failure24,true,true);refresh24();
+}
+$('toggle24').onclick=async()=>{
+ stop24=!stop24;failure24='';waitEnd24?.();
+ try{await sync24();nextDraft09()}catch{localError24()}
+};
+window.addEventListener('offline',()=>{
+ if(uploading||draftQueue09.size){stop24=true;failure24='Sense connexió. Reprèn quan torni.';waitEnd24?.();sync24().catch(localError24)}
+});
+async function enqueue24(ids){
+ if(!studioDb&&(ids.length>1||uploading||draftQueue09.size)){uploadIndicator09('Sense espai local persistent. Desa les fitxes individualment.',true,true);return}
+ enqueuing24++;
+ try{
+   for(const id of ids){
+    const d=s.cards[id];
+    if(d&&!d.done&&id!==activeDraft09&&d.fields[0].trim()){
+     d.recordId??=crypto.randomUUID();draftQueue09.add(id);
+    }
+   }
+   await sync24();
+ }catch{localError24()}finally{enqueuing24--;nextDraft09()}
+}
+function nextDraft09(){
+ if(!running24&&!stop24&&!busy&&!enqueuing24&&draftQueue09.size)void drain24().catch(localError24);
+}
+async function drain24(){
+ running24=true;savingLot09=true;
+ let count=0,errors=0;
+ try{
+  while(!stop24&&!busy&&draftQueue09.size){
+   const id=draftQueue09.values().next().value;
+   draftQueue09.delete(id);
+   const d=s.cards[id];
+   if(!d||d.done||!d.fields[0].trim()){await sync24();continue}
+   lotSaveCaption09='Desades '+count+' · Queden '+(draftQueue09.size+1);
+   let ok;try{ok=await finishFilm(id,true)}catch(e){draftQueue09.add(id);stop24=true;throw e}
+   if(ok)count++;
+   else if(stop24){draftQueue09.add(id)}
+   else errors++;
+   await sync24();
+   await new Promise(resolve=>setTimeout(resolve,80));
+  }
+ }finally{
+  running24=false;savingLot09=false;lotSaveCaption09='';
+  refresh24();applyDraftLocks09();
+  if(!draftQueue09.size){
+    stop24=false;
+    if(writeWarning)failure24='Revisa la còpia local.';
+    const msg=count+' desades'+(errors?' · Revisa '+errors+' pendents. '+failure24:' al Drive.')+(writeWarning?' Revisa l’espai local.':'');
+    uploadIndicator09(msg,true,!!errors);failure24='';
+  }else if(!stop24)uploadIndicator09('Cua pendent · '+draftQueue09.size);
+  if(!busy&&wake)try{await wake.release()}catch{}
+  if(count&&!draftQueue09.size&&!busy)void loadDriveCatalog(true);
+  nextDraft09();
+ }
+}
+async function rpc24(method,...args){
+ for(let attempt=0;;attempt++){
+   if(stop24)throw Error('Pausa');
+   try{return await driveCall(method,...args)}catch(e){
+    const m=String(e.message||'');
+    const transient=/\b(429|408|500|502|503|504)\b|rateLimitExceeded|userRateLimitExceeded|en un temps curt|short time|renovant|lock timeout|timed out|network|connexió|server error|temporarily unavailable/i.test(m);
+    if(!transient||attempt>=4){
+     if(transient||/quota|too many times|denegat|\b(401|403)\b|autoritz|permission|storage|espai|offline/i.test(m))stop24=true;
+     throw e
+    }
+    const ms=1500*2**attempt+Math.random()*500;
+    uploadIndicator09('Reintent '+(attempt+1)+' de 4 · '+Math.ceil(ms/1000)+' s');
+    await new Promise(resolve=>{const t=setTimeout(resolve,ms);waitEnd24=()=>{clearTimeout(t);resolve()}});
+    waitEnd24=null;
+   }
+ }
+}
+async function saveLot09(){
+ if(!driveEnabled||mode||busy)return;
+ const ids=Object.keys(s.cards).filter(id=>!s.cards[id].done&&id!==activeDraft09);
+ const missing=ids.find(id=>!s.cards[id].fields[0].trim());
+ if(missing){if($('search').value){$('search').value='';draw()}await finishFilm(missing);return}
+ await enqueue24(ids);
+}
+
+
+
+
+
+
+function canvas(w,h){let a=document.createElement('canvas');a.width=w;a.height=h;return a}
+function resize(img,max){let z=Math.min(1,max/Math.max(img.width,img.height)),a=canvas(Math.round(img.width*z),Math.round(img.height*z));a.getContext('2d').drawImage(img,0,0,a.width,a.height);return a}
+const jpeg=a=>new Promise((yes,no)=>a.toBlob(b=>b?yes(b):no(Error('JPEG')),'image/jpeg',.89))
+function corners(a){
+ let b=resize(a,560),w=b.width,h=b.height,d=b.getContext('2d').getImageData(0,0,w,h).data
+ let horizontal=w>h,short=Math.min(w,h)
+ function edge(vertical,side){
+ let W=vertical?w:h,H=vertical?h:w,span=Math.min(H*.37,short*(W>H?.32:.54)),step=vertical?4:w*4
+ let best=0,line
+ for(let j=3;j<W*.38;j++)for(let m=-.14;m<.145;m+=.01){
+ let score=0,hits=0
+ for(let z=-span;z<=span;z+=2){
+ let u=Math.round((side?W-j:j)+z*m),v=Math.round(H/2+z)
+ if(u<2||u>=W-2)continue
+ let i=vertical?(v*w+u)*4:(u*w+v)*4
+ let diff=0
+ for(let c=0;c<3;c++)diff+=Math.abs(d[i+c-step]-d[i+c+step])
+ score+=Math.min(190,diff);if(diff>65)hits++
+ }
+ score/=span
+ if(score>best){best=score;line={m,b:(side?W-j:j)-m*H/2,hits:hits/span}}
+ }
+ return line
+ }
+ let L=edge(true,0),R=edge(true,1),T=edge(false,0),B=edge(false,1)
+ function point(X,Y){let u=(X.b+X.m*Y.b)/(1-X.m*Y.m);return [Math.round(u*a.width/w),Math.round((Y.b+Y.m*u)*a.height/h)]}
+ if([L,R,T,B].every(Boolean)){
+ let q=[point(L,T),point(R,T),point(R,B),point(L,B)]
+ let ratio=(R.b-L.b+(R.m-L.m)*h/2)/(B.b-T.b+(B.m-T.m)*w/2)
+ if(Math.min(ratio,1/ratio)>.46&&Math.min(ratio,1/ratio)<.86&&q.every(([x,y])=>x>=0&&y>=0&&x<a.width&&y<a.height))return {q,ok:[L,R,T,B].every(l=>l.hits>.54),k:ratio>1?1:0}
+ }
+ return {ok:false,k:0,q:[[0,0],[a.width-1,0],[a.width-1,a.height-1],[0,a.height-1]]}
+}
+// A spine is narrow. Search for two consistent long edges near the centre,
+// then find the two end edges only inside that narrow strip.
+function spineCorners(d,w,h){
+ function find(W,H,pixel){
+  const step=Math.max(1,Math.round(H/190));
+  function line(vertical,at,slope,from,to){
+   let total=0,hits=0,n=0;
+   let mid=(vertical?H:W)/2;
+   for(let v=Math.ceil(from);v<to;v+=step){
+    const u=Math.round(at+slope*(v-mid)),limit=vertical?W:H;
+    if(u<2||u>=limit-2)continue;
+    let delta=0;
+    for(let c=0;c<3;c++)delta+=Math.abs(vertical?pixel(u+2,v,c)-pixel(u-2,v,c):pixel(v,u+2,c)-pixel(v,u-2,c));
+    total+=Math.min(delta,180);hits+=delta>=57;n++;
+   }
+   return n?{score:total/n,hits:hits/n,m:slope,at}:null;
+  }
+  let candidates=[];
+  for(let x=Math.max(3,Math.floor(W*.12));x<W*.88;x+=Math.max(1,Math.floor(W/250))){
+   let best=null;
+   for(let m=-.18;m<=.181;m+=.02){const v=line(true,x,m,H*.24,H*.76);if(v&&(!best||v.score>best.score))best=v}
+   if(best&&best.hits>=.36)candidates.push(best);
+  }
+  const ends=(left,right,lo,hi)=>{
+   let best=null,margin=Math.max(1,Math.round((right.at-left.at)*.12));
+   for(let y=Math.max(3,Math.floor(lo));y<Math.min(H-3,hi);y++)
+    for(let m=-.22;m<=.221;m+=.044){
+     const shift=(y-H/2)*(left.m+right.m)/2;
+     const f=line(false,y,m,Math.max(1,left.at+shift+margin),Math.min(W-1,right.at+shift-margin));
+     if(f&&f.hits>=.44&&(!best||f.score>best.score))best=f;
+    }
+   return best;
+  };
+  let pairs=[];
+  for(const l of candidates)for(const r of candidates){
+   const width=r.at-l.at;
+   if(width<Math.max(8, W*.035)||width>Math.min(W*.48,H*.35)||Math.abs(l.m-r.m)>.11)continue;
+   const centre=Math.abs((r.at+l.at)-W)/W;
+   if(centre>.24)continue;
+   const score=Math.min(l.score,r.score)*1.6+(l.score+r.score)*.35-45*centre-55*Math.abs(l.m-r.m);
+   pairs.push({l,r,score,width});
+  }
+  pairs.sort((a,b)=>b.score-a.score);
+  function point(V,U){const x=(V.at-V.m*H/2+V.m*(U.at-U.m*W/2))/(1-V.m*U.m);return [x,U.at+U.m*(x-W/2)]}
+  let best=null;
+  for(const {l,r,width,score} of pairs.slice(0,14)){
+   const t=ends(l,r,0,H*.39),b=ends(l,r,H*.61,H);
+   if(!t||!b)continue;
+   const ratio=width/(b.at-t.at);
+   if(ratio<.045||ratio>.42)continue;
+   const p=[point(l,t),point(r,t),point(r,b),point(l,b)];
+   if(p.some(([x,y])=>!Number.isFinite(x)||x<0||y<0||x>=W||y>=H))continue;
+   const merit=score+.23*(t.score+b.score);
+   if(!best||merit>best.merit)best={p,merit};
+  }
+  return best;
+ }
+ const pixel=(x,y,c)=>d[(y*w+x)*4+c];
+ const upright=find(w,h,pixel),sideways=find(h,w,(x,y,c)=>pixel(y,x,c));
+ if(!upright&&!sideways)return null;
+ if(upright&&(!sideways||upright.merit>=sideways.merit))return {q:upright.p,k:0};
+ const [tl,tr,br,bl]=sideways.p.map(([x,y])=>[y,x]);
+ return {q:[tl,bl,br,tr],k:1};
+}
+function suggestSpine(){
+ const [W,H]=s.images[selectedPhoto].size;
+ const small=resize(im,460),w=small.width,h=small.height;
+ const d=small.getContext('2d').getImageData(0,0,w,h).data;
+ const hint=$('spineHint'),guess=spineCorners(d,w,h);
+ if(!guess){hint.textContent='No he pogut seguir els quatre cantells. Ajusta els punts a mà; no he canviat el retall.';return}
+ q=guess.q.map(([x,y])=>[Math.min(W-1,Math.round(x*W/w)),Math.min(H-1,Math.round(y*H/h))]);
+ k=guess.k;turn.textContent=k*90+'° ↶';paint();
+ hint.textContent='Revisa els quatre punts i prem Aplica si encaixen.';
+}
+
+function filmTrimBounds09(data,w,h){
+  const frame=(x,y)=>{const i=(y*w+x)*4;return Math.abs(data[i]-246)<=12&&Math.abs(data[i+1]-244)<=12&&Math.abs(data[i+2]-240)<=12;};
+  const bg=(column,n)=>{const a=column?h:w;let yes=0,total=0;for(let i=Math.floor(a*.18);i<Math.ceil(a*.82);i+=2){total++;yes+=Number(column?frame(n,i):frame(i,n));}return yes/total>=.96;};
+  const span=(axis,max,fromEnd)=>{let n=0;while(n<Math.floor(max*.3)&&bg(axis,fromEnd?max-1-n:n))n++;return n>=3&&n<Math.floor(max*.3)?n:0;};
+  return [span(true,w,false),span(false,h,false),span(true,w,true),span(false,h,true)];
+}
+async function filmThumb09(url){
+  try{
+    const sourceImg=new Image();sourceImg.src=url;await sourceImg.decode();
+    const w=sourceImg.naturalWidth,h=sourceImg.naturalHeight;if(w<20||h<20)return url;
+    const probe=resize(sourceImg,220),ctx=probe.getContext('2d',{willReadFrequently:true});
+    const [l,t,r,b]=filmTrimBounds09(ctx.getImageData(0,0,probe.width,probe.height).data,probe.width,probe.height);
+    if(!(l||t||r||b))return url;
+    const x=Math.round(l*w/probe.width),y=Math.round(t*h/probe.height),sw=w-x-Math.round(r*w/probe.width),sh=h-y-Math.round(b*h/probe.height);
+    const scale=Math.min(1,640/Math.max(sw,sh)),out=canvas(Math.round(sw*scale),Math.round(sh*scale));out.getContext('2d').drawImage(sourceImg,x,y,sw,sh,0,0,out.width,out.height);return out.toDataURL('image/jpeg',.92);
+  }catch{return url;}
+}
+function showCropPreview09(){
+  const target=$('cropPreview09'), source=canvas(cv.width,cv.height);source.getContext('2d').drawImage(im,0,0);
+  const [w,h]=cropEditPhoto09?.size||s.images[selectedPhoto].size;
+  try{const img=render(source,q.map(([x,y])=>[x*cv.width/w,y*cv.height/h]),k,true,420);target.width=img.width;target.height=img.height;target.getContext('2d').drawImage(img,0,0);target.hidden=false;}
+  catch(e){$('spineHint').textContent='Ajusta els quatre punts per veure la previsualització.';}
+}
+
+function render(a,p,k,forReading=false,maxOutput=1660){
+ let [[x,y],[u,v],[r,t],[l,m]]=p,dx=u-r,dy=v-t,ex=l-r,ey=m-t,X=x-u+r-l,Y=y-v+t-m,D=dx*ey-ex*dy
+ if(Math.abs(D)<2)throw Error('Revisa les cantonades')
+ let g=(X*ey-Y*ex)/D,h=(dx*Y-dy*X)/D,A=u*(1+g)-x,B=l*(1+h)-x,C=v*(1+g)-y,E=m*(1+h)-y
+ let w=Math.max(1,Math.hypot(u-x,v-y)),z=Math.max(1,Math.hypot(l-x,m-y)),scale=Math.min((k%2?maxOutput:maxOutput*1300/1660)/w,(k%2?maxOutput*1300/1660:maxOutput)/z)
+ w=Math.max(1,Math.round(w*scale));z=Math.max(1,Math.round(z*scale))
+ let b=canvas(w,z),c=b.getContext('2d'),src=a.getContext('2d').getImageData(0,0,a.width,a.height).data,o=c.createImageData(w,z)
+ for(let j=0;j<z;j++)for(let i=0;i<w;i++){
+ let U=i/w,V=j/z,F=g*U+h*V+1,xx=Math.max(0,Math.min(a.width-1,Math.round((x+A*U+B*V)/F))),yy=Math.max(0,Math.min(a.height-1,Math.round((y+C*U+E*V)/F))),n=4*(yy*a.width+xx),e=4*(j*w+i)
+ for(let f=0;f<3;f++)o.data[e+f]=(src[n+f]-128)*1.045+130
+ o.data[e+3]=255}
+ c.putImageData(o,0,0)
+ if(forReading){
+ const r=canvas(k%2?z:w,k%2?w:z),ctx=r.getContext('2d')
+ ctx.translate(r.width/2,r.height/2);ctx.rotate(-k*Math.PI/2);ctx.drawImage(b,-w/2,-z/2)
+ return r
+ }
+ let out=canvas(1536,1920),ctx=out.getContext('2d');ctx.fillStyle='#f6f4f0';ctx.fillRect(0,0,1536,1920);ctx.translate(768,960);ctx.rotate(-k*Math.PI/2);ctx.shadowColor='#25211e36';ctx.shadowBlur=32;ctx.shadowOffsetY=16;ctx.drawImage(b,-w/2,-z/2)
+ return out
+}
+async function source(i){let pic=await createImageBitmap(await get('raw',i));let a=resize(pic,2600);pic.close();return a}
+const ocrLibrary='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/'
+let ocrScript
+function ocrTimeout(p,ms){let timer;return Promise.race([p,new Promise((_,no)=>timer=setTimeout(()=>no(new Error('Temps d’espera esgotat')),ms))]).finally(()=>clearTimeout(timer))}
+async function loadOcr(){
+ if(globalThis.Tesseract?.createWorker)return globalThis.Tesseract
+ if(!ocrScript){
+ const script=document.createElement('script')
+ ocrScript=ocrTimeout(new Promise((ok,no)=>{
+ script.src=ocrLibrary+'tesseract.min.js';script.onload=()=>ok(globalThis.Tesseract)
+ script.onerror=()=>no(new Error('No s’ha pogut descarregar el lector'))
+ document.head.append(script)
+ }),20000).catch(e=>{script.remove();ocrScript=null;throw e})
+ }
+ return ocrScript
+}
+const ocrLines=text=>String(text||'').split(/\r?\n/).map(x=>x.trim()).filter(x=>/[\p{L}\p{N}]{2,}/u.test(x)).slice(0,100)
+const cleanOcrWord=v=>v.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'')
+function ocrLayout(tsv){
+ const grouped=new Map()
+ for(const row of String(tsv||'').split('\n')){
+ const [level,page,block,para,line,_word,x,y,w,h,conf,...rest]=row.split('\t')
+ if(level!=='5')continue
+ const txt=cleanOcrWord(rest.join('\t').trim())
+ if(!txt)continue
+ const key=[page,block,para,line].join(':')
+ if(!grouped.has(key))grouped.set(key,[])
+ grouped.get(key).push({txt,x:+x,y:+y,w:+w,h:+h,conf:+conf})
+ }
+ return [...grouped.values()].map(parts=>{
+ parts.sort((p,q)=>p.x-q.x)
+ return {parts,text:parts.map(p=>p.txt).join(' '),x:parts[0].x,y:Math.min(...parts.map(p=>p.y)),
+ w:parts.at(-1).x+parts.at(-1).w-parts[0].x,h:Math.max(...parts.map(p=>p.h)),
+ confidence:parts.reduce((n,p)=>n+p.conf,0)/parts.length}
+ }).sort((p,q)=>p.y-q.y)
+}
+function coverTitleRow(rows,w,h){
+ const candidates=rows.filter(l=>l.confidence>=69&&l.h>=h*.028&&l.w>=w*.16&&
+ l.text.length>=4&&l.text.length<=80&&/\p{L}{4}/u.test(l.text)&&
+ !/^(?:VHS|DVD|PAL|VIDEO|DOLBY|STEREO|COPYRIGHT|WARNER|COLUMBIA)\b/i.test(l.text))
+ candidates.sort((a,b)=>(b.h*(.6+b.w/w)*b.confidence)-(a.h*(.6+a.w/w)*a.confidence))
+ return candidates[0]||null
+}
+function coverTitle(rows,w,h){return coverTitleRow(rows,w,h)?.text||''}
+function titleNumberRow(title,rows,w,h){
+ if(!title||/\d\s*$/.test(title.text))return null
+ const mid=title.x+title.w/2
+ return rows.find(l=>{
+  const gap=l.y-(title.y+title.h), distance=Math.abs(l.x+l.w/2-mid)
+  return gap>=-.2*title.h&&gap<=1.05*title.h&&distance<=.22*title.w&&
+   l.h>=.55*title.h&&l.h<=2.8*title.h&&l.w>=.045*w&&l.w<=.62*title.w&&
+   /^N[\sº°oO.·tT]*[0-9IlZSsBGO]{1,5}$/i.test(l.text)
+ })||null
+}
+function titleNumberBand(title,w,h){
+ if(!title||/\d\s*$/.test(title.text)||title.w<.24*w||title.y<title.h*.5)return null
+ const y=Math.round(title.y+title.h*1.04),height=Math.min(Math.round(title.h*2.35),h-y)
+ return height>=title.h?{x:Math.round(title.x+.23*title.w),y,w:Math.round(title.w*.54),h:height}:null
+}
+function numberImage(art,row,threshold,band=false){
+ const x=Math.max(0,Math.floor(row.x+row.w*(band?0:.11))), y=Math.max(0,Math.floor(row.y-row.h*(band?0:.13)))
+ const w=Math.min(art.width-x,Math.ceil(row.w*(band?1:.96))), h=Math.min(art.height-y,Math.ceil(row.h*(band?1:1.28)))
+ const out=canvas(w+36,h+36),ctx=out.getContext('2d',{willReadFrequently:true})
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,out.width,out.height);ctx.drawImage(art,x,y,w,h,18,18,w,h)
+ const frame=ctx.getImageData(18,18,w,h),d=frame.data
+ let dark=0;for(let i=0;i<d.length;i+=4)dark+=d[i]<128
+ const invert=dark>w*h*.5
+ for(let i=0;i<d.length;i+=4){const c=d[i]>=threshold;d[i]=d[i+1]=d[i+2]=(invert?c:!c)?0:255}
+ ctx.putImageData(frame,18,18);return out
+}
+function agreedNumber(readings){
+ const [a,b]=readings.map(t=>t.replace(/\s/g,''))
+ return /^\d{1,3}$/.test(a)&&a===b?a:''
+}
+function alignedCredits(rows,w){
+ const names=rows.filter(l=>l.parts.length>=2&&l.parts.length<=4&&l.parts.every(p=>/^\p{L}{3,}$/u.test(p.txt)))
+ for(let i=0;i<names.length-1;i++){
+ const a=names[i],b=names[i+1]
+ if(a.parts.length!==b.parts.length||b.y-a.y>3*Math.max(a.h,b.h)||b.y-a.y<Math.min(a.h,b.h)*.4||b.confidence<78||a.confidence<50)continue
+ if(a.parts.every((p,j)=>Math.abs(p.x+p.w/2-(b.parts[j].x+b.parts[j].w/2))<.075*w)){
+ return a.parts.map((p,j)=>p.txt+' '+b.parts[j].txt).join(', ')
+ }
+ }
+ return ''
+}
+function forOcr(img,zone,polarity){
+ const x=Math.round(img.width*zone.x),y=Math.round(img.height*zone.y)
+ const iw=Math.max(1,Math.round(img.width*zone.w)),ih=Math.max(1,Math.round(img.height*zone.h))
+ const factor=Math.min(1.55,2100/Math.max(iw,ih))
+ const w=Math.max(1,Math.round(iw*factor)),h=Math.max(1,Math.round(ih*factor))
+ const a=canvas(w+28,h+28),ctx=a.getContext('2d',{willReadFrequently:true})
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,a.width,a.height);ctx.imageSmoothingQuality='high'
+ ctx.drawImage(img,x,y,iw,ih,14,14,w,h)
+ const frame=ctx.getImageData(14,14,w,h),d=frame.data,hist=new Uint32Array(256)
+ for(let i=0;i<d.length;i+=4){const g=polarity==='auto'?d[i+1]:Math.round(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2]);hist[g]++;d[i]=g}
+ const val=p=>{let n=0,j=0;while(j<255&&(n+=hist[j])<p*w*h)j++;return j}
+ const lo=val(.015),hi=val(.988),inverted=polarity==='auto'&&val(.50)<128
+ for(let i=0;i<d.length;i+=4){
+ const v=255*(d[i]-lo)/Math.max(28,hi-lo)
+ d[i]=d[i+1]=d[i+2]=inverted?255-v:v
+ }
+ ctx.putImageData(frame,14,14);return a
+}
+const wholeZone={x:0,y:0,w:1,h:1},creditZone={x:.026,y:.024,w:.948,h:.172}
+function acceptOcr(a,i,n){
+ const d=s.cards[a],x=s.images[i]
+ if(d?.done||!d?.ids.includes(i)||d.fields[n].trim()||![0,2].includes(n))return
+ d.fields[n]=n===0?upperFilmTitle09(x.ocrTitle):(x.ocrCast||'');save();draw()
+}
+async function scanOcr(a,x,deep=false){
+ try{
+ const lib=await loadOcr()
+ if(!worker){
+ const starting=lib.createWorker(['spa','eng'],1,{workerPath:ocrLibrary+'worker.min.js',cacheMethod:'none'})
+ try{worker=await ocrTimeout(starting,65000)}catch(e){starting.then(w=>w.terminate()).catch(()=>{});throw e}
+ }
+ const scan=async(input,mode,rotateAuto=false,digits=false)=>{
+ await ocrTimeout(worker.setParameters({tessedit_pageseg_mode:mode,tessedit_char_whitelist:digits?'0123456789':''}),10000)
+ const {data}=await ocrTimeout(worker.recognize(input,{rotateAuto},{text:true,tsv:true}),45000)
+ return {rows:ocrLayout(data.tsv),lines:digits?String(data.text||'').trim().split(/\r?\n/):ocrLines(data.text),confidence:Number(data.confidence)||0}
+ }
+ const cropped=render(a,x.q,x.k,true),aspect=cropped.width/cropped.height
+ const cover=aspect>=.44&&aspect<=.88&&(x.ok||deep||x.q.some(([u,v])=>u>2&&u<a.width-3&&v>2&&v<a.height-3))
+ const art=forOcr(cropped,wholeZone,'gray'),attempt=await scan(art,lib.PSM.SPARSE_TEXT,!cover)
+ let best=attempt, ocrNumber=''
+ let titleRow=coverTitleRow(attempt.rows,art.width,art.height),title=titleRow?.text||'',cast='',titleArt=art,titleScan=attempt
+ if(!title||!attempt.lines.length){
+ const alt=forOcr(cropped,wholeZone,'auto'),retry=await scan(alt,lib.PSM.SPARSE_TEXT,!cover)
+ if(!title){titleRow=coverTitleRow(retry.rows,alt.width,alt.height);title=titleRow?.text||'';titleArt=alt;titleScan=retry}
+ if(retry.lines.length&&(!best.lines.length||retry.confidence>best.confidence))best=retry
+ }
+ if(!best.lines.length)best=await scan(resize(a,1900),lib.PSM.SPARSE_TEXT,true)
+ if(deep&&cover){
+ const numberRow=titleNumberRow(titleRow,titleScan.rows,titleArt.width,titleArt.height)
+ const zone=numberRow||titleNumberBand(titleRow,titleArt.width,titleArt.height)
+ if(zone)try{
+ const votes=[]
+ for(const threshold of [124,179]){
+ const result=await scan(numberImage(titleArt,zone,threshold,!numberRow),lib.PSM.SINGLE_LINE,false,true)
+ votes.push(result.lines.join(''))
+ }
+ const suffix=agreedNumber(votes);
+ if(suffix&&numberRow)title+=' nº '+suffix
+ else if(suffix)ocrNumber=suffix
+ }catch(e){console.warn('Filmoteca: part numèrica no confirmada',e)}
+ const head=forOcr(cropped,creditZone,'auto'),credits=await scan(head,lib.PSM.SINGLE_BLOCK)
+ cast=alignedCredits(credits.rows,head.width)
+ if(cast&&cast.includes(title)&&title)title=''
+ }
+ return {lines:best.lines,ocrTitle:title,ocrCast:cast,ocrNumber,ocrState:best.lines.length?'ok':'empty'}
+ }catch(e){console.warn('Filmoteca OCR',e);if(worker){Promise.resolve(worker.terminate()).catch(()=>{});worker=null}
+ return {lines:[],ocrTitle:'',ocrCast:'',ocrState:'error'}}
+}
+function fillDraftFromOcr(card,imageId,result,asCover){
+ const filled=[]
+ // Explicit cover reading applies to the selected photo regardless of upload order.
+ if(!asCover||!card||card.done||!card.ids.includes(imageId)||result.ocrState!=='ok')return filled
+ for(const [index,value,label] of [[0,result.ocrTitle,'Títol'],[2,result.ocrCast,'Actors']]){
+ if(typeof value==='string'&&value.trim()&&!String(card.fields[index]||'').trim()){
+ card.fields[index]=value.trim();filled.push(label)
+ }
+ }
+ return filled
+}
+async function readPhoto(a,i,asCover=false){
+ if(busy||!db||a===activeDraft09||!s.cards[a]?.ids.includes(i))return
+ detach24(a)
+ busy=true;$('list').inert=true;note('Llegint el text de la foto…')
+ let result,filled=[]
+ try{
+ await lock()
+ const x=s.images[i];result=await scanOcr(await source(i),x,true)
+ if(result.ocrState!=='ok'&&x.ocrState==='ok')return
+ Object.assign(x,result);filled=fillDraftFromOcr(s.cards[a],i,result,asCover);await save()
+ }catch(e){console.warn(e);result={ocrState:'error'};filled=[]}
+ finally{
+ busy=false;$('list').inert=false;draw();nextDraft09()
+ let panel=$('ocr-'+a);if(panel)panel.open=true
+ note(filled.length?'Esborrany actualitzat: '+filled.join(' i ')+'. Revisa els camps abans de validar.':result?.ocrState==='ok'?(asCover?'Cap camp nou: no hi ha una proposta prou clara, o el camp ja és ple.':'Text llegit · no s’ha canviat cap camp'):result?.ocrState==='empty'?'No s’ha trobat text llegible en aquesta foto.':'El lector no ha respost. Pots tornar-ho a provar.')
+ if(!uploading)await wake?.release()
+ }
+}
+async function processOne(i,readText){
+ let a=await source(i),x=corners(a);x.size=[a.width,a.height];x.lines=[]
+ const placement=await get('meta','placement-'+i)
+ if(placement?.role==='Llom'){
+   const b=resize(a,460),d=b.getContext('2d').getImageData(0,0,b.width,b.height);
+   const h=spineCorners(d.data,b.width,b.height);
+   if(h)Object.assign(x,{q:h.q.map(([u,v])=>[Math.round(u*a.width/b.width),Math.round(v*a.height/b.height)]),k:h.k,ok:false});
+ }
+ x.role=placement?.role||'';
+ let out=render(a,x.q,x.k),ean=''
+ await put('final',i,await jpeg(out))
+ if(window.BarcodeDetector)try{ean=(await new BarcodeDetector().detect(a)).find(b=>/^\d{8,13}$/.test(b.rawValue))?.rawValue||''}catch{}
+ if(readText){
+ note($('statusline').textContent+' · Llegint text…')
+ Object.assign(x,await scanOcr(a,x))
+ }
+ let fmt=x.lines.join(' ').match(/\b(VHS|DVD)\b/i)?.[0]?.toUpperCase()||''
+ s.images[i]=x;
+ const card=placement?.card||i
+ const draft=s.cards[card]??={ids:[],fields:['',fmt,'',ean,'','','']};
+ draft.ids.push(i);
+ if(placement?.role==='Portada')draft.ids.unshift(draft.ids.pop());
+ if(!draft.fields[1])draft.fields[1]=fmt;
+ if(ean&&(!draft.fields[3]||placement?.role==='Contraportada'))draft.fields[3]=ean;
+ await save()
+}
+async function lock(){if((busy||uploading)&&!document.hidden)try{wake??=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null;$('awake').textContent=''}) ;$('awake').textContent='Pantalla activa'}catch{$('awake').textContent='Evita el bloqueig de pantalla'}}
+document.addEventListener('visibilitychange',lock)
+async function batch(groups=[]){
+ if(busy||!db)return note('Espera que acabi la tasca actual abans d’importar.')
+ busy=true;paused=false;uploadIndicator09('Preparant la importació…');await lock()
+ $('pauseJob').hidden=false;$('resumeJob').hidden=true;
+ let errors=0,dupes=0
+ try{
+ let files=groups.flatMap(group=>{const card='g'+crypto.randomUUID();return group.map(({file,role})=>({file,role,card}))})
+ for(let [n,{file:f,role,card}] of files.entries()){
+ note('Carregant imatges · '+(n+1)+' / '+files.length)
+ const bytes=await f.arrayBuffer();
+ let i='f'+[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].slice(0,12).map(v=>v.toString(16).padStart(2,'0')).join('')
+ if(s.images[i]||await get('raw',i)){dupes++;continue}
+ await put('meta','order-'+i,Date.now()+n/100000);await put('meta','placement-'+i,{card,role});await put('raw',i,f)
+ }
+ $('files').value=''
+ let jobs=(await tx('raw','getAllKeys')).filter(i=>!s.images[i])
+ let order=new Map(await Promise.all(jobs.map(async i=>[i,await get('meta','order-'+i)])));jobs.sort((a,b)=>order.get(a)-order.get(b));for(let [n,i] of jobs.entries()){
+ if(paused)break
+ const prep='Preparant foto '+(n+1)+' de '+jobs.length+'…';note(prep);uploadIndicator09(prep);await new Promise(ok=>setTimeout(ok,0));
+ try{await processOne(i,false)}catch(e){if(!s.cards[i])delete s.images[i];errors++;console.warn(e)}
+ }
+ const remaining=(await tx('raw','getAllKeys')).filter(i=>!s.images[i]).length;
+ $('resumeJob').hidden=!remaining;
+ await save();note((paused?'Lot en pausa.':'Revisa les fitxes.')+(errors?' Fotos no processades: '+errors+'.':'')+(dupes?' Duplicats omesos: '+dupes+'.':''))
+ }catch(e){note('Lot interromput. Conserva els originals i comprova l’espai disponible. '+e.message)}
+ finally{busy=false;$('pauseJob').hidden=true;uploadIndicator09($('statusline').textContent,true,Boolean(errors));draw();refresh24();if(!uploading)await wake?.release();nextDraft09();}
+}
+async function blob(path){let i=path.split('/')[2].split('?')[0];return URL.createObjectURL(await get(path.endsWith('?raw')?'raw':'final',i))}
+async function act(op,a,i,extra={}){
+ let d=s.cards[a],x=s.images[i]
+ if(a===activeDraft09)return;
+ if(op=='crop'){let out=render(await source(i),extra.q,extra.k);await put('final',i,await jpeg(out));Object.assign(x,extra,{ok:true,sent:false,driveSaved:false,driveName:"",lines:[],ocrState:'',ocrTitle:'',ocrCast:'',ocrNumber:''})}
+ if(op=='done')d.done=new Date().toISOString()
+ if(op=='edit')delete d.done
+ if(op=='front'){d.ids.splice(d.ids.indexOf(i),1);d.ids.unshift(i)}
+ if(op=='move'){let dest=extra.dest||crypto.randomUUID();s.cards[dest]??={ids:[],fields:['','','','','','','']};s.cards[dest].ids.push(i);d.ids.splice(d.ids.indexOf(i),1);if(!d.ids.length)delete s.cards[a]}
+ await save();draw();note('Fitxa actualitzada · només en aquesta pestanya')
+}
+function csv(){
+ let rows=[['ID','Títol','Format','Actors','EAN','ISBN','Referència','Notes','Fotos','Estat'],...Object.entries(s.cards).map(([a,d])=>[a,...d.fields,d.ids.map(i=>i+'.jpg').join(', '),d.done||'Per revisar'])]
+ return new Blob(['\ufeff'+rows.map(row=>row.map(v=>'"'+String(v).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(';')).join('\r\n')],{type:'text/csv'})
+}
+function download(b,name){let link=document.createElement('a');link.download=name;link.href=URL.createObjectURL(b);link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)}
+
+async function bootStudio(){
+ if(driveEnabled){
+   $('storageMode').textContent='Desament privat al Drive de Filmoteca.';
+   $('exportLocal').textContent='Baixa CSV local';
+   try{
+     studioDb=await new Promise((ok,fail)=>{
+       const req=indexedDB.open('filmoteca-studio-09',1);
+       req.onupgradeneeded=()=>Object.keys(stores).forEach(name=>req.result.createObjectStore(name));
+       req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error);
+     });
+     s=await get('meta','state')||s;
+      for(const id of s.uploadQueue24||[])if(s.cards[id]&&!s.cards[id].done)draftQueue09.add(id);
+      if(draftQueue09.size){stop24=true;failure24='Lot recuperat · pendent de reprendre';refresh24()}
+     $('resumeJob').hidden=!(await tx('raw','getAllKeys')).some(id=>!s.images[id]);
+   }catch{studioDb=null;$('storageMode').textContent='Desament al Drive disponible. Els esborranys són temporals.'}
+ }
+ db=true;mode=driveEnabled&&!Object.values(s.cards).some(d=>!d.done);draw();if(driveEnabled)void loadDriveCatalog(true);
+}
+drop.ondragover=e=>e.preventDefault();
+
+
+function imdbSearch(title){
+ const value=String(title||'').trim();
+ if(!value)return '';
+ const url=new URL('https://www.imdb.com/find/');
+ url.searchParams.set('q',value);url.searchParams.set('s','tt');
+ return url.href;
+}
+function upperFilmTitle09(value){return String(value??'').toLocaleUpperCase('ca').slice(0,2000)}
+function editFilmTitle09(event,card,index=0){if(event.isComposing)return;const field=event.currentTarget;const original=field.value;const value=upperFilmTitle09(original);if(original!==value){const start=field.selectionStart,end=field.selectionEnd,direction=field.selectionDirection;field.value=value;if(start!==null&&end!==null)field.setSelectionRange(upperFilmTitle09(original.slice(0,start)).length,upperFilmTitle09(original.slice(0,end)).length,direction||'none');}field.setCustomValidity('');editField(card,index,value)}
+function editField(card,index,value){
+ if(card===activeDraft09||!s.cards[card])return;
+ detach24(card);s.cards[card].fields[index]=value;save()
+ if(index===0){
+ const link=$('imdb-'+card),href=imdbSearch(value)
+ if(link){link.hidden=!href;if(href)link.href=href;else link.removeAttribute('href')}
+ }
+}
+function acceptNumber(card,image){
+ const d=s.cards[card],x=s.images[image],n=x?.ocrNumber
+ if(!d||d.done||!d.ids.includes(image)||!/^\d{1,3}$/.test(n)||!d.fields[0].trim()||/\d\s*$/.test(d.fields[0]))return
+ d.fields[0]=d.fields[0].trim()+' nº '+n;save();draw()
+ note('Número afegit al títol.')
+}
+function conversationLink(value){
+ try{const u=new URL(String(value).trim());if(u.origin!=='https://chatgpt.com'||u.username||u.password||!/^\/(?:g\/[a-z0-9-]+\/)?c\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\/?$/i.test(u.pathname))return ''
+ return u.origin+u.pathname.replace(/\/$/,'')
+ }catch{return ''}
+}
+let chosenReview=''
+function getReviewLink(){try{return conversationLink(localStorage.getItem('filmotecaPrivateReviewChat')||'')}catch{return ''}}
+function reviewSetLink(){
+ const link=conversationLink($('reviewUrl').value)
+ if(!link){$('reviewNote').textContent='Enganxa l’enllaç de la conversa oberta, no el d’un projecte sol ni un enllaç públic de compartició.';return}
+ try{localStorage.setItem('filmotecaPrivateReviewChat',link);$('reviewNote').textContent='Enllaç desat en aquest navegador.'}
+ catch{$('reviewNote').textContent='Enllaç preparat per a aquesta prova; el navegador no l’ha pogut desar.'}
+ $('reviewOpen').href=link;$('reviewOpen').hidden=false
+}
+function reviewWithAI(image){
+ if(!s.images[image])return
+ chosenReview=image
+ const url=getReviewLink()
+ $('reviewUrl').value=url;$('reviewOpen').hidden=!url
+ if(url)$('reviewOpen').href=url;else $('reviewOpen').removeAttribute('href')
+ $('reviewNote').textContent=url?'Adjunta la portada només quan tinguis el xat obert.':'La primera vegada, obre el teu xat habitual de Filmoteca i enganxa aquí l’enllaç de la barra d’adreces.'
+ $('aiReview').showModal()
+}
+$('reviewSet').addEventListener('click',reviewSetLink)
+$('reviewDownload').addEventListener('click',async()=>{
+ const raw=await get('raw',chosenReview)
+ if(!raw){$('reviewNote').textContent='Aquesta portada no està disponible. Torna a seleccionar-la.';return}
+ const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif','image/heic':'heic','image/heif':'heif'}[raw.type]||'img';
+ download(raw,'Portada-Filmoteca.'+ext)
+})
+$('reviewCopy').addEventListener('click',async()=>{
+ const text='Llegeix la portada adjunta. Dona’m el títol complet tal com s’hi veu, incloent-hi números i segones línies. Si pots, afegeix actors i any només si són visibles. Marca qualsevol dubte i no inventis text.'
+ try{await navigator.clipboard.writeText(text);$('reviewNote').textContent='Petició copiada. Enganxa-la al xat amb la portada.'}
+ catch{$('reviewNote').textContent=text}
+})
+function driveCall(method,...args){
+ return new Promise((ok,reject)=>window.google.script.run.withSuccessHandler(ok)
+  .withFailureHandler(e=>reject(Error(e.message||'No s’ha pogut desar.')))[method](...args));
+}
+// The authoritative catalogue is read from the owner-only Drive RPCs, never from a public file URL.
+const catalog={rows:new Map(),next:null,loaded:false,loading:false,error:'',refresh:false};
+const validDrivePhoto=name=>typeof name==='string'&&/^f[a-f0-9]{24}-[a-zA-Z0-9]{16}\.jpg$/.test(name);
+const drivePhotoObserver=new IntersectionObserver(entries=>{
+ for(const entry of entries){
+   if(!entry.isIntersecting)continue;
+   const img=entry.target;drivePhotoObserver.unobserve(img);
+   void setDrivePhoto(img,img.dataset.drivePhoto,img.alt);
+ }
+},{rootMargin:'120px'});
+async function setDrivePhoto(img,name,label){
+ img.alt=label;
+ try{
+   if(!validDrivePhoto(name))throw Error('Referència no vàlida');
+   const data=await fetch09(name);
+   if(typeof data!=='string'||!data.length||!/^[a-zA-Z0-9+/]+={0,2}$/.test(data))throw Error('Foto no vàlida');
+   const src='data:image/jpeg;base64,'+data; const thumbnail=img.classList.contains('poster')||Boolean(img.closest('.studio-cover'));
+   const display=thumbnail?await filmThumb09(src):src;
+   if(img.isConnected){if(display!==src)img.style.objectFit='cover'; img.src=display;}
+ }catch{if(img.isConnected){img.alt=label+' · no disponible. Toca per tornar-ho a provar.';img.onclick=e=>{e.stopPropagation();img.onclick=null;void setDrivePhoto(img,name,label)};}}
+}
+function showDriveCatalog(){
+ mode=true;draw();
+ if(driveEnabled&&!catalog.loaded&&!catalog.loading)void loadDriveCatalog(true);
+}
+let rev09=0;
+let tries25=0,timer25;
+function catalogMessage25(e){
+ const m=String(e?.message||'');
+ if(/FILM_SESSIO|\b401\b/.test(m))return 'S’està renovant l’accés al Drive. Si persisteix, revisa l’activador processaFilmoteca.';
+ if(/FILM_IDENTITAT|denegat/.test(m))return 'Cal iniciar sessió amb un compte autoritzat.';
+ if(/FILM_REGISTRE|FILM_CARPETA|Carpeta no reconeguda/.test(m))return 'El Drive no troba la carpeta del registre. Revisa la configuració.';
+ if(/\b403\b/.test(m))return 'Drive ha rebutjat la consulta (403). Revisa l’autorització i les quotes.';
+ if(/\b429\b/.test(m))return 'Drive ha limitat les consultes. Torna-ho a provar més tard.';
+ return 'No s’ha pogut llegir el registre. Prem Actualitza el catàleg.';
+}
+async function loadDriveCatalog(reset=false,automatic=false){
+ clearTimeout(timer25);if(!automatic)tries25=0;
+ const rev=rev09;
+ if(!driveEnabled)return;
+ if(catalog.loading){catalog.refresh||=reset;return}
+ if(!reset&&catalog.next===null)return;
+ catalog.loading=true;catalog.error='';
+ if(mode)drawCatalogControls();
+ try{
+   const page=await driveCall('listFilmotecaGallery',reset?0:catalog.next);
+   if(rev!==rev09)return;
+   if(!Array.isArray(page?.rows)||!(page.next===null||Number.isSafeInteger(page.next)))throw Error('Resposta del catàleg no vàlida.');
+   const rows=reset?new Map():new Map(catalog.rows);
+   for(const row of page.rows){
+     if(!row||!/^(?:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}|f[a-f0-9]{24})$/.test(row.id)||typeof row.title!=='string'||!Array.isArray(row.photos))continue;
+     rows.set(row.id,{...row,photos:row.photos.filter(validDrivePhoto)});
+   }
+   catalog.rows=rows;catalog.next=page.next;catalog.loaded=true;catalog.profile=page.profile||'';tries25=0;
+   if(catalog.profile)$('storageMode').textContent=catalog.profile+' · Drive de Filmoteca · 0.9.5';
+  }catch(e){
+   catalog.error=catalogMessage25(e);
+   if(/FILM_SESSIO|\b401\b|\b429\b|\b50[0234]\b/.test(String(e?.message))&&tries25<4){
+     const ms=[4000,12000,22000,35000][tries25++];
+     catalog.error+=' Reintent en '+ms/1000+' s.';
+     timer25=setTimeout(()=>void loadDriveCatalog(reset,true),ms);
+   }
+ }
+ finally{
+   catalog.loading=false;home09();
+   if(mode)draw();
+   if(catalog.refresh){catalog.refresh=false;void loadDriveCatalog(true)}
+ }
+}
+
+async function restoreGallery09(){
+  const box=$('restorable09'), dialog=$('restoreDialog09');
+  if(!dialog.open)dialog.showModal();box.textContent='Carregant…';
+  try{
+    const rows=await driveCall('listGalleryRetired');if(!Array.isArray(rows))throw Error();box.replaceChildren();if(!rows.length){box.textContent='No hi ha elements retirats.';return;}
+    for(const row of rows){
+      const section=document.createElement('section'),title=document.createElement('h3');title.textContent=row.title||'Fitxa sense títol';section.append(title);
+      function append(label,name){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=async()=>{b.disabled=true;try{await driveCall('setGalleryVisibility',row.id,name,false);await loadDriveCatalog(true);await restoreGallery09();}catch(e){b.disabled=false;const err=document.createElement('p');err.setAttribute('role','status');err.textContent=e.message||'No s’ha pogut recuperar.';section.append(err);}};section.append(b);}
+      if(row.hiddenRow)append('Recupera la fitxa',null);
+      for(const entry of row.photos)append('Recupera la foto '+entry.ordinal,entry.name);
+      box.append(section);
+    }
+  }catch{box.textContent='No s’han pogut llegir els elements retirats.';}
+}
+
+function drawCatalogControls(){
+ const box=$('catalogControls');box.replaceChildren();box.hidden=!mode||!driveEnabled;
+ if(box.hidden)return;
+ if(catalog.loading||catalog.error){
+   const msg=document.createElement('p');msg.setAttribute('role','status');
+   msg.textContent=catalog.loading?'Llegint el catàleg del Drive…':catalog.error;box.append(msg);
+ }
+ const btn=(title,fn)=>{
+   const b=document.createElement('button');b.type='button';b.textContent=title;b.disabled=catalog.loading;b.onclick=fn;box.append(b);
+ };
+ if(catalog.next!==null)btn('Mostra’n més',()=>void loadDriveCatalog());
+ btn('Elements retirats',()=>void restoreGallery09());
+ if(catalog.loaded||catalog.error)btn(catalog.error?'Torna-ho a provar':'Actualitza el catàleg',()=>void loadDriveCatalog(true));
+}
+function appendDriveRows(query){
+ for(const row of Array.from(catalog.rows.values()).reverse()){
+   if(!(row.title+' '+String(row.format||'')).toLowerCase().includes(query))continue;
+   const card=document.createElement('article');card.className='studio-card is-saved';
+   if(row.photos.length){
+     const cover=document.createElement('button');cover.type='button';cover.className='photo-view studio-cover';
+     cover.setAttribute('aria-label','Obre les fotos de '+row.title);
+     cover.onclick=()=>window.openDriveGallery(row);
+     const img=document.createElement('img');img.dataset.drivePhoto=row.photos[0];img.alt='Portada de '+row.title;
+     const count=document.createElement('span');count.textContent=row.photos.length+(row.photos.length===1?' foto':' fotos');
+     cover.append(img,count);card.append(cover);
+   }
+   const details=document.createElement('div'), title=document.createElement('h2'), format=document.createElement('p');
+   title.textContent=row.title;format.textContent=(row.format?row.format+' · ':'')+'Desada al Drive';
+   details.append(title,format);card.append(details);list.prepend(card);
+   if(row.photos.length)drivePhotoObserver.observe(card.querySelector('img'));
+ }
+}
+function jpegBase64(blob){
+ return new Promise((ok,fail)=>{const reader=new FileReader();reader.onload=()=>ok(String(reader.result).split(',')[1]);reader.onerror=()=>fail(Error('JPEG no llegible.'));reader.readAsDataURL(blob)});
+}
+
+const filmEditNames09=['Títol','Format','Actors','EAN','ISBN','Referència','Notes'];
+const filmEditNote09=msg=>{$('filmEditStatus09').textContent=msg;};
+function filmEditLock09(value){editWorking09=value;$('filmEditBody09').disabled=value;$('filmEditClose09').disabled=value;}
+function roleUI26(n,i,hint){return !i?'Portada':n===2&&hint==='Llom'?'Llom':i===n-1?'Contraportada':i===1?'Llom':'Extra'}
+async function openFullFilmEdit09(row){
+ if(editWorking09||$('filmEdit09').open)return;
+ $('filmEditFields09').replaceChildren();$('filmEditPhotos09').replaceChildren();
+ filmEditState09=null;filmEditLock09(true);filmEditNote09('Carregant la fitxa…');$('filmEdit09').showModal();
+ try{
+  const data=await driveCall('readFilmEdit09',row.id);
+  if(data.id!==row.id||!Array.isArray(data.fields)||!data.photos?.length)throw Error('Fitxa no disponible.');
+  filmEditState09={row:data,photos:data.photos.map((name,i)=>({name,role:data.roles?.[i]})),dirty:false,device:/^f[a-f0-9]{24}$/.test(data.id)?crypto.randomUUID():data.id};
+  for(const [i,name] of filmEditNames09.entries()){
+   const label=document.createElement('label');label.textContent=name;
+   const input=document.createElement(i===1?'select':i===6?'textarea':'input');
+   if(i===1){const opts=['','VHS','DVD'];if(data.fields[i]&&!opts.includes(data.fields[i]))opts.push(data.fields[i]);for(const v of opts){const option=document.createElement('option');option.value=v;option.textContent=v||'Tria el format';input.append(option);}}
+   else{input.maxLength=2000;input.required=i===0;}
+   input.name='field'+i;input.value=data.fields[i]||'';input.oninput=()=>{filmEditState09.dirty=true;};label.append(input);$('filmEditFields09').append(label);
+  }
+  drawFilmEditPhotos09();filmEditNote09('');
+ }catch(e){filmEditNote09(e.message||'No s’ha pogut obrir l’editor.');}
+ finally{filmEditLock09(false);$('filmEditBody09').disabled=!filmEditState09;}
+}
+function drawFilmEditPhotos09(){
+ const d=filmEditState09;if(!d)return;const host=$('filmEditPhotos09');host.replaceChildren();
+ function control(label,cb,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=cb;b.disabled=disabled;return b;}
+ for(const [i,p] of d.photos.entries()){
+  const box=document.createElement('section'),im=document.createElement('img'),label=document.createElement('strong');
+  const role=roleUI26(d.photos.length,i,p.role);
+  label.textContent=role;im.alt=role;box.append(im,label);host.append(box);
+  if(d.photos.length===2&&i===1)box.append(control(role==='Llom'?'És la contraportada':'És el llom',()=>{p.role=role==='Llom'?'Contraportada':'Llom';d.dirty=true;drawFilmEditPhotos09()}));
+  if(p.preview)im.src=p.preview;else void setDrivePhoto(im,p.name,role);
+  const moves=document.createElement('div');moves.className='lot-move';
+  for(const [dir,arrow] of [[-1,'←'],[1,'→']]){const b=control(arrow,()=>{if(swapFilmPhoto09(d.photos,i,dir)<0)return;d.dirty=true;drawFilmEditPhotos09();},i+dir<0||i+dir>=d.photos.length);b.setAttribute('aria-label','Mou '+role+' a '+(dir<0?'l’esquerra':'la dreta'));moves.append(b);}
+  box.append(moves,control('Retalla',()=>void cropSavedFilm09(p)),control('Elimina foto',()=>{
+   if(d.photos.length<=1)return filmEditNote09('Conserva almenys una foto. Afegeix-ne una altra abans de treure aquesta.');
+   d.photos.splice(i,1);if(p.preview)URL.revokeObjectURL(p.preview);d.dirty=true;drawFilmEditPhotos09();filmEditNote09('Foto retirada de l’edició. El canvi s’aplicarà quan desis.');
+  }));
+ }
+}
+$('filmEditAdd09').onchange=async e=>{
+ const input=e.currentTarget,d=filmEditState09,files=Array.from(input.files);input.value='';if(!d||editWorking09||!files.length)return;
+ if(d.photos.length+files.length>20)return filmEditNote09('Hi ha un màxim de 20 fotos per fitxa.');
+ filmEditLock09(true);filmEditNote09('Preparant fotos…');let failed=0;
+ try{for(const file of files){try{const pic=await createImageBitmap(file);let a=resize(pic,2000);pic.close();const obj=await jpeg(a);d.photos.push({data:obj,source:obj,preview:URL.createObjectURL(obj)});d.dirty=true;}catch{failed++;}}drawFilmEditPhotos09();filmEditNote09(failed?failed+' fotos no s’han pogut afegir.':'Fotos preparades. Encara no s’han pujat al Drive.');}finally{filmEditLock09(false);}
+};
+async function cropSavedFilm09(p){
+ if(editWorking09||!filmEditState09)return;
+ try{
+  filmEditLock09(true);filmEditNote09('Preparant el retall…');
+  let original=p.source||p.data;
+  if(!original){const data=await fetch09(p.name);const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));original=new Blob([bytes],{type:'image/jpeg'});}
+  const bitmap=await createImageBitmap(original);const a=resize(bitmap,2400);bitmap.close();p.cropSource=a;p.size=[a.width,a.height];
+  cropEditPhoto09=p;q=p.lastQ?structuredClone(p.lastQ):[[0,0],[a.width-1,0],[a.width-1,a.height-1],[0,a.height-1]];k=p.lastK||0;
+  $('cropPreview09').hidden=true;$('spineHint').textContent='';$('spineButton').hidden=true;turn.textContent=k*90+'° ↶';
+  im.onload=null;im.src=resize(a,850).toDataURL('image/jpeg',.92);await im.decode();cv.width=im.width;cv.height=im.height;paint();editor.showModal();filmEditNote09('');
+ }catch(e){cropEditPhoto09=null;filmEditNote09(e.message||'No s’ha pogut obrir la foto.');}
+ finally{filmEditLock09(false);}
+}
+async function applyCropEdit09(){
+ const p=cropEditPhoto09;if(!p)return act('crop',key,selectedPhoto,{q,k});
+ cropEditPhoto09=null;filmEditLock09(true);
+ try{
+  const points=structuredClone(q),rot=k;const obj=await jpeg(render(p.cropSource,points,rot));
+  if(p.preview)URL.revokeObjectURL(p.preview);p.data=obj;p.preview=URL.createObjectURL(obj);p.lastQ=points;p.lastK=rot;delete p.uploaded;filmEditState09.dirty=true;
+  drawFilmEditPhotos09();filmEditNote09('Retall preparat. Desa la fitxa per aplicar-lo.');
+ }catch(e){filmEditNote09(e.message||'No s’ha pogut retallar.');}finally{filmEditLock09(false);}
+}
+function closeFullFilmEdit09(){if(!editWorking09&&(!filmEditState09?.dirty||confirm('Descartar els canvis sense desar?')))$('filmEdit09').close();}
+$('filmEditClose09').onclick=closeFullFilmEdit09;
+$('filmEdit09').addEventListener('cancel',e=>{e.preventDefault();closeFullFilmEdit09();});
+$('filmEdit09').addEventListener('close',()=>{if($('filmEdit09').open)return;for(const p of filmEditState09?.photos||[])if(p.preview)URL.revokeObjectURL(p.preview);filmEditState09=null;cropEditPhoto09=null;});
+$('filmEditForm09').onsubmit=async e=>{
+ e.preventDefault();const d=filmEditState09;if(!d||editWorking09||busy)return;
+ const fields=filmEditNames09.map((_,i)=>upperFilmTitle09(e.currentTarget.elements.namedItem('field'+i).value).trim());
+ if(!fields[0])return filmEditNote09('Escriu el títol.');
+ filmEditLock09(true);filmEditNote09('Desant els canvis…');
+ try{
+  const names=[];
+  for(const p of d.photos){
+   if(p.data&&!p.uploaded){
+    const bytes=await p.data.arrayBuffer();const id='f'+[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].slice(0,12).map(v=>v.toString(16).padStart(2,'0')).join('');
+    const data=await jpegBase64(p.data), result=await driveCall('savePhoto',id,data);
+    if(!result?.id||!validDrivePhoto(result.name))throw Error('El Drive no ha confirmat una foto.');p.uploaded=result.name;imageJobs09.set(result.name,Promise.resolve(data));
+   }
+   names.push(p.data?p.uploaded:p.name);
+  }
+  if(new Set(names).size!==names.length)throw Error('Hi ha fotos duplicades. Retira’n una i torna a desar.');
+  const res=await driveCall('saveFilmEdit09',d.device,{id:d.row.id,fields,photos:names,roles:d.photos.map((p,i)=>roleUI26(d.photos.length,i,p.role)),updated:new Date().toISOString()},{updated:d.row.updated,priorVisible:d.row.photos});
+  if(!res?.id||!res.count)throw Error('El Drive no ha confirmat el registre.');
+  d.dirty=false;$('filmEdit09').close();note('Canvis desats al Drive.');focus09=d.row.id;await loadDriveCatalog(true);
+ }catch(e){filmEditNote09(e.message||'No s’han pogut desar els canvis.');}finally{filmEditLock09(false);}
+};
+
+async function finishFilm(id,fromLot=false){
+ const d=s.cards[id];
+ if(!d||d.done||busy||id===activeDraft09)return false;
+ if(!d.fields[0].trim()){
+   const input=$('title-'+id);if(input){input.setCustomValidity('Escriu el títol de la pel·lícula.');input.reportValidity();input.focus();}return false;
+ }
+ if(!driveEnabled){
+   d.done=new Date().toISOString();await save();mode=true;draw();note('Fitxa de prova al catàleg. No s’ha desat al Drive.');return;
+ }
+ if(!fromLot){await enqueue24([id]);return false}
+
+
+
+ activeDraft09=id;uploading=true;refresh24();applyDraftLocks09();const fields=d.fields.map(v=>upperFilmTitle09(v).trim());
+ let resultText='',saveFailed=false;
+ uploadIndicator09(lotSaveCaption09?lotSaveCaption09+' · Desant…':'Desant '+fields[0]+'…');await lock();
+ try{
+   d.recordId??=crypto.randomUUID();
+   await sync24();
+   const photos=[];
+   for(const [n,p] of d.ids.entries()){
+     const x=s.images[p];
+     if(!x.driveName){
+       const file=await get('final',p);
+       if(file?.type!=='image/jpeg')throw Error('Falta una foto acabada.');
+       const step='Pujant foto '+(n+1)+' de '+d.ids.length+'…';note(step);uploadIndicator09((lotSaveCaption09?lotSaveCaption09+' · ':'')+step);
+       const payload09=await jpegBase64(file);
+       const result=await rpc24('savePhoto',p,payload09);
+       if(result?.name&&n===0){if(imageJobs09.size>=24)imageJobs09.delete(imageJobs09.keys().next().value);imageJobs09.set(result.name,Promise.resolve(payload09))}
+       if(!result?.id||!/^f[a-f0-9]{24}-[a-zA-Z0-9]{16}\.jpg$/.test(result.name||''))throw Error('El Drive no ha confirmat una foto.');
+       x.driveName=result.name;
+       await save();
+     }
+     photos.push(x.driveName);
+   }
+   const roles=d.ids.map((k,i)=>roleUI26(d.ids.length,i,s.images[k].role));
+   const fingerprint=JSON.stringify([fields,photos,roles]);
+   if(d.send24?.fingerprint!==fingerprint)d.send24={fingerprint,updated:new Date().toISOString()};
+   const updated=d.send24.updated;
+   await save();
+   note('Actualitzant el registre…');uploadIndicator09((lotSaveCaption09?lotSaveCaption09+' · ':'')+'Actualitzant el registre…');
+   // One stable UUID per pilot film: retries update its own record, never another device’s snapshot.
+   const csv=await rpc24('saveRegister',d.recordId,[{id:d.recordId,fields,photos,roles,updated}]);
+   if(!csv?.id||csv.recordId!==d.recordId||!Number.isInteger(csv.count)||csv.count<1)throw Error('El Drive no ha confirmat el registre.');
+   d.done=updated;d.registerId=csv.id;d.ids.forEach(p=>{s.images[p].sent=true});
+   delete d.send24;try{await sync24()}catch{writeWarning=true;localError24()}
+
+   const savedRow=csv.page?.rows?.find(r=>r.id===d.recordId);
+   if(savedRow){rev09++;catalog.rows=new Map([[d.recordId,savedRow],...catalog.rows]);if(catalog.next!==null)catalog.next++;}
+
+
+   resultText='Fitxa desada al Drive.';note(resultText+(writeWarning?' No s’ha pogut actualitzar la còpia d’aquest navegador.':''));
+   return true;
+ }catch(e){if(!stop24||e.message!=='Pausa')failure24=String(e.message||'Error de desament').slice(0,145);if(!stop24)note('Revisa '+fields[0]+'. '+failure24);return false;}
+ finally{uploading=false;activeDraft09=null;if(!mode){
+   const row=Array.from($('list').querySelectorAll('[data-draft09]')).find(el=>el.dataset.draft09===id);
+
+   if(d.done){row?.remove();pending.textContent='Per revisar · '+Object.values(s.cards).filter(x=>!x.done).length;
+     const n=Object.values(s.cards).filter(x=>!x.done).length;const button=$('saveLotButton09');button.hidden=n<2;button.textContent='Desa-les totes al Drive ('+n+')';
+   }applyDraftLocks09();
+ }
+ applyDraftLocks09();
+ }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function draw(){
+ if(!s)return;observer.disconnect();drivePhotoObserver.disconnect();
+ const all=Object.entries(s.cards),done=all.filter(([,d])=>d.done).length;
+ $('count').textContent=Object.keys(s.images).length+' fotos · '+all.length+' fitxes';
+ pending.className=mode?'':'active';ready.className=mode?'active':'';
+ pending.setAttribute('aria-pressed',String(!mode));ready.setAttribute('aria-pressed',String(mode));
+ const lotButton=$('saveLotButton09'),pendingCount=all.length-done;
+ lotButton.hidden=!driveEnabled||mode||(!savingLot09&&pendingCount<2);
+ lotButton.disabled=busy;lotButton.textContent='Desa-les totes al Drive ('+pendingCount+')';
+ pending.disabled=false;ready.disabled=false;
+ pending.textContent='Per revisar · '+(all.length-done);ready.textContent=driveEnabled?'Catàleg':'Catàleg · '+done;
+ const query=search.value.toLowerCase().trim();
+ const shown=all.filter(([,d])=>!!d.done===mode&&!(driveEnabled&&mode&&catalog.loaded&&d.registerId)&&(!d.done||!catalog.rows.has(d.recordId))&&d.fields.join(' ').toLowerCase().includes(query));
+ list.innerHTML=shown.map(([a,d])=>{
+   const cover=d.ids[0],i=d.ids.includes(sel[a])?sel[a]:cover, x=s.images[i];
+   const photo='/img/'+cover+'?v='+encodeURIComponent(JSON.stringify([s.images[cover].q,s.images[cover].k]));
+   const name=esc(d.fields[0]||'Pel·lícula nova'), role=i===cover?'portada':esc(x.role||'foto');
+   const gallery=`<button class="photo-view studio-cover" id="photo-${a}" type="button" onclick="openFilmGallery('${a}')" aria-label="Obre les fotos de la pel·lícula"><img alt="Portada" loading="lazy" data-path="${photo}"><span>${d.ids.length} ${d.ids.length===1?'foto':'fotos'}</span></button>`;
+   if(d.done)return `<article class="studio-card is-saved">${gallery}<div><h2>${name}</h2><p>${esc(d.fields[1]||'')}${d.fields[1]?' · ':''}${d.registerId?'Desada al Drive':'Prova validada'}</p></div></article>`;
+   return `<article class="studio-card" data-draft09="${a}">${gallery}<div class="studio-fields"><label for="title-${a}">Títol</label><input id="title-${a}" type="text" maxlength="2000" placeholder="Nom de la pel·lícula" value="${esc(upperFilmTitle09(d.fields[0]))}" oninput="editFilmTitle09(event,'${a}')" oncompositionend="editFilmTitle09(event,'${a}')"><label for="fmt-${a}">Format</label><select id="fmt-${a}" onchange="editField('${a}',1,this.value)"><option value="">Tria el format</option>${['VHS','DVD'].map(v=>'<option'+(d.fields[1]===v?' selected':'')+'>'+v+'</option>').join('')}</select><div class="studio-tools"><button type="button" onclick="crop('${a}','${i}')">Retalla la ${role}</button></div>
+   <details class="fields-extra"><summary>Més dades</summary>${['Actors','EAN','ISBN','Referència','Notes'].map((l,n)=>`<label>${l}<input maxlength="2000" value="${esc(upperFilmTitle09(d.fields[n+2]))}" oninput="editFilmTitle09(event,'${a}',${n+2})" oncompositionend="editFilmTitle09(event,'${a}',${n+2})"></label>`).join('')}</details>${discardDraftUI09(a,d)}
+   <button class="main studio-save" type="button" onclick="finishFilm('${a}')">${driveEnabled?'Desa al Drive':'Valida la prova'}</button></div></article>`;
+ }).join('');
+ applyDraftLocks09();
+ if(mode&&driveEnabled)appendDriveRows(query);
+ if(!list.children.length&&!(mode&&driveEnabled&&(!catalog.loaded||catalog.error))){
+   const empty=document.createElement('p');empty.className='studio-empty';
+   empty.textContent=mode?(query?'No hi ha coincidències a les fitxes carregades.':'Encara no hi ha fitxes al catàleg.'):(done?'No queden fitxes pendents. Pots anar al Catàleg o importar més fotos.':'Importa fotos per començar.');
+   list.append(empty);
+ }
+ drawCatalogControls();
+ document.querySelectorAll('img[data-path]').forEach(el=>observer.observe(el));
+ const row=all.find(([,d])=>d.registerId);
+ const links=$('driveLinks'); links.hidden=!row;
+ if(row){const a=document.createElement('a');a.textContent='Obre el registre al Drive';a.href='https://drive.google.com/open?id='+encodeURIComponent(row[1].registerId);a.target='_blank';a.rel='noopener noreferrer';links.replaceChildren(a);}
+}
+async function crop(a,i){if(a===activeDraft09)return;detach24(a);cropEditPhoto09=null;$('spineButton').hidden=false;key=a;selectedPhoto=i;$('cropPreview09').hidden=true;$('spineHint').textContent='';let x=s.images[i];q=structuredClone(x.q);k=x.k;turn.textContent=k*90+'° ↶';im.onload=()=>{URL.revokeObjectURL(im.src);cv.width=im.width;cv.height=im.height;paint();editor.showModal()};im.src=URL.createObjectURL(await jpeg(resize(await source(i),850)))}
+function paint(){let [w,h]=cropEditPhoto09?.size||s.images[selectedPhoto].size;ctx.drawImage(im,0,0);ctx.beginPath();for(let [u,v] of q)ctx.lineTo(u*cv.width/w,v*cv.height/h);ctx.closePath();ctx.strokeStyle='#00ffcb';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#ff722e';for(let [u,v] of q){ctx.beginPath();ctx.arc(u*cv.width/w,v*cv.height/h,10,0,7);ctx.fill()}}
+function point(e){return [e.offsetX/cv.clientWidth,e.offsetY/cv.clientHeight].map((x,j)=>Math.round(Math.max(0,Math.min(1,x))* ((cropEditPhoto09?.size||s.images[selectedPhoto].size)[j]-1)))}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);let [u,v]=point(e),ds=q.map(([x,y])=>Math.hypot(x-u,y-v));drag=ds.indexOf(Math.min(...ds))}
+cv.onpointermove=e=>{if(drag>=0){q[drag]=point(e);paint()}};cv.onpointerup=cv.onpointercancel=()=>{drag=-1;if(!$('cropPreview09').hidden)showCropPreview09();}
+</script><script>
+'use strict';
+// Models a capture sequence; these boundaries are proposals, not title matches.
+function proposeFilmGroups(items){
+  const groups=[];
+  for(let i=0;i<items.length;){
+    const first=items[i],second=items[i+1],third=items[i+2];
+    let length=1;
+    if(!first.spine&&second){
+      if(second.spine&&third&&!third.spine)length=3;
+      else if(!second.spine&&!(third?.spine&&items[i+3]&&!items[i+3].spine))length=2;
+    }
+    groups.push(items.slice(i,i+length));i+=length;
+  }
+  return groups;
+}
+const filmRoles=['Portada','Llom','Contraportada'];
+function filmRole(group,i){
+  return group.length===1&&group[0].spine?'Llom':i===0?'Portada':i===group.length-1?'Contraportada':i===1?'Llom':'Foto extra';
+}
+function swapFilmPhoto09(group,index,by){const to=index+by;if(!Number.isInteger(index)||![-1,1].includes(by)||index<0||index>=group.length||to<0||to>=group.length)return -1;[group[index],group[to]]=[group[to],group[index]];return to}
+function initFilmLots(){
+  const el=id=>document.getElementById(id);
+  const review=el('lotReview'), gallery=el('filmGallery');
+  const adjust=el('adjustLot');
+  adjust.addEventListener('toggle',()=>review.classList.toggle('adjusting',adjust.open));
+  let originals=[],groups=[],examining=false,activeGallery=null;
+  function reset(){
+    for(const x of originals)URL.revokeObjectURL(x.url);
+    originals=[];groups=[];el('lotRows').replaceChildren();el('files').value='';
+  }
+  function btn(label,fn,aria){
+    const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;
+    if(aria)b.setAttribute('aria-label',aria);return b;
+  }
+  function display(){
+    const frag=document.createDocumentFragment();
+    for(const [g,group] of groups.entries()){
+      const section=document.createElement('section');section.className='lot-group';
+      const h=document.createElement('h3');h.textContent='Pel·lícula '+(g+1);section.append(h);
+      if(group.length===1||group.length>3||group.some((x,i)=>x.spine&&filmRole(group,i)!=='Llom')||(group.length===3&&!group[1].spine)){
+        const hint=document.createElement('p');hint.className='lot-hint';hint.textContent=group.length===1?'Foto sense parella. Revisa si és d’una altra fitxa.':'Revisa l’ordre i les cares d’aquest grup.';section.append(hint);
+      }
+      const list=document.createElement('ol');list.className=group.length===3?'lot-photos three-photos':'lot-photos';
+      for(const [n,p] of group.entries()){
+        const li=document.createElement('li'), img=document.createElement('img'), label=document.createElement('strong'), tools=document.createElement('div');
+        img.src=p.url;img.alt='Foto '+p.file.name;img.loading='lazy';
+        label.textContent=filmRole(group,n);label.className='lot-role';
+        if(group.length>1){
+          const move=document.createElement('div');move.className='lot-move';
+          for(const [delta,caption,text] of [[-1,'←','esquerra'],[1,'→','dreta']]){
+            const arrow=btn(caption,()=>{
+              const to=swapFilmPhoto09(group,n,delta);if(to<0)return;display();
+              const found=review.querySelector('[data-move="'+g+':'+to+':'+delta+'"]:not(:disabled)')||review.querySelector('[data-move="'+g+':'+to+':'+(-delta)+'"]:not(:disabled)');
+              found?.focus({preventScroll:true});
+            },'Mou '+p.file.name+' a '+text);
+            arrow.disabled=n+delta<0||n+delta>=group.length;arrow.dataset.move=g+':'+n+':'+delta;move.append(arrow);
+          }
+          li.append(img,label,move);
+        }else li.append(img,label);
+        tools.className='lot-tools lot-advanced';
+        if(n>0)tools.append(btn('Separa aquí',()=>{groups.splice(g,1,group.slice(0,n),group.slice(n));display()},'Separa abans de la foto '+p.file.name));
+        if(tools.children.length)li.append(tools);
+        const discard=btn('Descarta',()=>{group.splice(n,1);if(!group.length)groups.splice(g,1);originals=originals.filter(x=>x!==p);URL.revokeObjectURL(p.url);if(!originals.length){review.close();reset();note('No queda cap foto seleccionada.');}else display();},'Descarta '+p.file.name);discard.className='discardPhoto09';li.append(discard);list.append(li);
+      }
+      section.append(list);
+      if(g>0){const join=btn('Ajunta amb l’anterior',()=>{groups.splice(g-1,2,[...groups[g-1],...group]);display()},'Ajunta la pel·lícula '+(g+1)+' amb l’anterior');join.classList.add('lot-advanced');section.append(join);}
+      frag.append(section);
+    }
+    el('lotRows').replaceChildren(frag);
+    el('lotSummary').textContent=originals.length+' fotos · '+groups.length+(groups.length===1?' fitxa proposada':' fitxes proposades');
+    el('acceptLot').disabled=examining||!groups.length;
+    el('reverseLot').disabled=examining||originals.length<2;
+  }
+  async function inspectPhoto(file){
+    let bitmap,thumb=file,spine=false;
+    try{
+      bitmap=await createImageBitmap(file);
+      const a=resize(bitmap,240);
+      thumb=new Blob([await new Promise(resolve=>a.toBlob(resolve,'image/jpeg',.78))],{type:'image/jpeg'});
+      if(Math.min(bitmap.width,bitmap.height)/Math.max(bitmap.width,bitmap.height)<.3)spine=true;
+      else if(!corners(a).ok){
+        const d=a.getContext('2d').getImageData(0,0,a.width,a.height);
+        const narrow=spineCorners(d.data,a.width,a.height);
+        const len=(x,y)=>Math.hypot(x[0]-y[0],x[1]-y[1]);
+        if(narrow){
+          const [p,q,,s]=narrow.q;
+          spine=Math.min(len(p,q),len(p,s))/Math.max(len(p,q),len(p,s))<.32;
+        }
+      }
+    }catch{}
+    finally{bitmap?.close()}
+    return {file,spine,thumb};
+  }
+  async function prepare(list){
+    if(busy||examining||review.open)return note('Espera que acabi la tasca actual abans d’importar.');
+    let entries=Array.from(list).filter(f=>!f.type||f.type.startsWith('image/'));
+    if(!entries.length)return;
+    const collator=new Intl.Collator(undefined,{numeric:true});
+    entries=entries.map((file,i)=>({file,i})).sort((a,b)=>collator.compare(a.file.name,b.file.name)||a.i-b.i).map(e=>e.file);
+    reset();examining=true;
+    el('lotSummary').textContent='Preparant les miniatures…';el('acceptLot').disabled=true;el('reverseLot').disabled=true;
+    review.showModal();
+    try{
+      for(const file of entries){
+        const p=await inspectPhoto(file);
+        if(!review.open)return;
+        p.url=URL.createObjectURL(p.thumb);delete p.thumb;originals.push(p);
+        el('lotSummary').textContent='Revisant fotos · '+originals.length+' / '+entries.length;
+        await new Promise(ok=>setTimeout(ok,0));
+      }
+      groups=proposeFilmGroups(originals);
+    }finally{examining=false;if(review.open)display();else reset()}
+  }
+  el('files').addEventListener('change',e=>prepare(e.currentTarget.files));
+  el('drop').addEventListener('drop',e=>{e.preventDefault();prepare(e.dataTransfer.files)});
+  el('reverseLot').onclick=()=>{originals.reverse();groups=proposeFilmGroups(originals);display()};
+  el('acceptLot').onclick=()=>{
+    if(examining||!groups.length||busy)return;
+    const ordered=groups.map(group=>group.map((p,n)=>({file:p.file,role:filmRole(group,n)})));
+    review.close();reset();
+    mode=false;batch(ordered);
+  };
+  review.addEventListener('close',()=>{if(!examining&&!review.open)reset()});
+  const pages=el('galleryPages'), previous=el('galleryPrev'), next=el('galleryNext');
+  const label=el('galleryCount');
+  const cleanGallery=()=>{
+    if(activeGallery)for(const url of activeGallery.urls)URL.revokeObjectURL(url);
+    activeGallery=null;pages.replaceChildren();
+  };
+  gallery.addEventListener('close',()=>{if(!gallery.open)cleanGallery()});
+  const updateGallery=()=>{
+    if(!activeGallery)return;
+    const i=Math.max(0,Math.min(activeGallery.ids.length-1,Math.round(pages.scrollLeft/Math.max(1,pages.clientWidth))));
+    if(i===activeGallery.index)return;
+    activeGallery.index=i;
+    const id=activeGallery.ids[i];
+    if(activeGallery.drive){
+      const slide=pages.children[i], img=slide?.querySelector('img');
+      if(img&&!img.dataset.requested){img.dataset.requested='yes';void setDrivePhoto(img,id,img.alt);}
+    }
+    const role=activeGallery.drive?(i===0?'Portada':i===activeGallery.ids.length-1?'Contraportada':'Llom'):i===0?(activeGallery.ids.length===1&&s.images[id].role==='Llom'?'Llom':'Portada'):i===activeGallery.ids.length-1?'Contraportada':s.images[id].role||'Llom';
+    label.textContent=role+' · '+(i+1)+' / '+activeGallery.ids.length;
+    previous.disabled=i===0;next.disabled=i===activeGallery.ids.length-1;
+  };
+  const pageTo=i=>{
+    if(!activeGallery)return;
+    const page=Math.max(0,Math.min(activeGallery.ids.length-1,i));
+    pages.scrollTo({left:page*pages.clientWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  };
+  previous.onclick=()=>pageTo(activeGallery.index-1);next.onclick=()=>pageTo(activeGallery.index+1);
+  pages.addEventListener('scroll',updateGallery,{passive:true});
+  pages.addEventListener('keydown',e=>{if(activeGallery&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();pageTo(activeGallery.index+(e.key==='ArrowRight'?1:-1));}});
+  el('galleryEdit').onclick=()=>{
+    if(!activeGallery)return;
+    if(activeGallery.drive){const row=activeGallery.row;gallery.close();void openFullFilmEdit09(row);return;}
+    const {card,ids,index}=activeGallery;
+    sel[card]=ids[index];gallery.close();draw();document.getElementById('photo-'+card)?.focus({preventScroll:true});
+  };
+
+  const rDialog=el('retireDialog09'), rConfirm=el('retireConfirm09'), rCancel=el('retireCancel09');
+  let retirePick=null;
+  function proposeRetirement09(whole){
+    const state=filmEditState09;if(!state?.row||rDialog.open||editWorking09)return;
+    const name=null;if(!whole)return;
+    retirePick={id:state.row.id,name,title:state.row.title};
+    el('retireText09').textContent='La fitxa sencera deixarà de sortir a la galeria i es descartaran els canvis sense desar. Els originals seguiran al Drive i la podràs recuperar a Elements retirats.';
+    el('retireStatus09').textContent='';rDialog.showModal();}
+  el('filmDelete09').onclick=()=>proposeRetirement09(true);
+  rCancel.onclick=()=>rDialog.close();
+  rDialog.addEventListener('cancel',e=>{if(rConfirm.disabled)e.preventDefault();});
+  rConfirm.onclick=async()=>{
+    if(!retirePick||rConfirm.disabled)return;
+    const pick=retirePick;rConfirm.disabled=true;rCancel.disabled=true;el('retireStatus09').textContent='Retirant de la galeria…';
+    try{if(await driveCall('setGalleryVisibility',pick.id,pick.name,true,pick.title)!==true)throw Error('El canvi no s’ha confirmat.');retirePick=null;rDialog.close();$('filmEdit09').close();await loadDriveCatalog(true);}
+    catch(e){el('retireStatus09').textContent=e.message||'No s’ha pogut retirar.';}
+    finally{rConfirm.disabled=false;rCancel.disabled=false;}
+  };
+
+  window.openDriveGallery=row=>{
+    if(gallery.open||activeGallery||!row?.photos.length)return;
+    const ids=row.photos;
+    activeGallery={drive:true,ids,urls:[],index:-1,row};
+    ids.forEach((id,i)=>{
+      const slide=document.createElement('div'),photo=document.createElement('img');
+      photo.alt=i===0?'Portada':i===ids.length-1?'Contraportada':'Llom';
+      slide.append(photo);pages.append(slide);
+    });
+    el('galleryTitle').textContent=row.title;el('galleryEdit').textContent='Edita la fitxa';el('galleryEdit').hidden=false;
+    gallery.showModal();pages.scrollLeft=0;updateGallery();
+  };
+  window.openFilmGallery=async card=>{
+    if(gallery.open||!s.cards[card])return;
+    if(activeGallery)return;
+    const ids=[...s.cards[card].ids];
+    const state={card,ids,urls:[],index:-1};activeGallery=state;
+    try{
+      for(const id of ids){
+        const photo=document.createElement('img');
+        const i=ids.indexOf(id);
+        const role=i===0?(ids.length===1&&s.images[id].role==='Llom'?'Llom':'Portada'):i===ids.length-1?'Contraportada':s.images[id].role||'Llom';
+        const url=await blob('/img/'+id);state.urls.push(url);
+        photo.src=url;photo.alt=role;
+        const slide=document.createElement('div');slide.append(photo);pages.append(slide);
+      }
+      el('galleryTitle').textContent=s.cards[card].fields[0]||'Fotos de la pel·lícula';
+      el('galleryEdit').textContent='Edita aquesta foto';el('galleryEdit').hidden=!!s.cards[card].done;
+      gallery.showModal();pages.scrollLeft=0;updateGallery();
+    }catch{cleanGallery();note('No s’han pogut obrir les fotos.')}
+  };
+}
+
+</script><script>
+const imageJobs09=new Map();
+function fetch09(name){if(!imageJobs09.has(name)){if(imageJobs09.size>=24)imageJobs09.delete(imageJobs09.keys().next().value);imageJobs09.set(name,driveCall('readFilmotecaPhoto',name).catch(err=>{imageJobs09.delete(name);throw err}));}return imageJobs09.get(name)}
+let focus09=null;
+const designRoot=document.getElementById('front09').attachShadow({mode:'open'});
+function filmotecaCoverRows09(rows){return Array.from(rows).filter(r=>typeof r.title==='string'&&r.title.trim()&&r.photos?.length&&validDrivePhoto(r.photos[0])).map(r=>({...r,cover09:r.photos[0]}));}
+function home09(){
+ const host=document.getElementById('front09'),root=designRoot;
+ if(host.hidden)return;
+ const rows=filmotecaCoverRows09(catalog.rows.values());
+ const orphanCount=catalog.rows.size-rows.length;
+ const collator=new Intl.Collator('ca',{numeric:true,sensitivity:'base'});
+ rows.sort((a,b)=>collator.compare(a.title.trim(),b.title.trim()));
+ const saved=rows.findIndex(r=>r.id===focus09);
+ const start=saved>=0?saved:Math.floor(Math.random()*rows.length);
+  const data=rows.map(r=>[r.title||'Sense títol','','',r.format||'',1]);
+ root.innerHTML="<style>:host{color-scheme:dark;--bg:#141210;--paper:#f8efdc;--muted:#c2b5a2;--line:#463c31;--amber:#f6cb8d;--red:#f0a285;--display:Georgia,\"Times New Roman\",serif;--mono:ui-monospace,Menlo,Consolas,monospace;--ease:cubic-bezier(.22,.75,.22,1)}\n*{box-sizing:border-box}html{scroll-behavior:smooth}.edition{margin:0;color:var(--paper);background:var(--bg);font:15px/1.5 system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer}a{color:inherit}button:focus-visible,a:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid var(--amber);outline-offset:4px}button,a,input{-webkit-tap-highlight-color:transparent}.wrap{width:min(1280px,calc(100% - 96px));margin-inline:auto}.skip{position:fixed;top:.5rem;left:.5rem;z-index:20;padding:.6rem 1rem;background:#000;transform:translateY(-200%)}.skip:focus{transform:none}\n.mast{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:84px;border-bottom:1px solid var(--line)}.brand{font-size:clamp(23px,3vw,30px);font-weight:770;letter-spacing:-.08em;display:inline-flex;align-items:center;line-height:1;text-decoration:none}.brand-dot{color:var(--amber);margin-left:.06em}.mark{width:32px;height:32px;border:1px solid #665344;border-radius:8px;display:grid;align-content:center;gap:3px;margin-right:10px;padding:6px;transform:rotate(-7deg);color:var(--amber)}.mark i{height:3px;background:currentColor;clip-path:polygon(0 0,100% 0,79% 100%,0 100%)}.mark i:nth-child(2){width:78%;color:#e6a692}.mark i:nth-child(3){width:55%;color:#be7666}.mast-note,.eyebrow,.current small,.poster-index,footer,#result{font:500 11px/1.4 var(--mono);letter-spacing:.13em}.mast-note{color:var(--muted);display:flex;align-items:center;gap:8px}.mast-note i{width:6px;height:6px;border-radius:50%;background:#cbb587;box-shadow:0 0 13px #d5ab73}\n.pill,.round{border:1px solid var(--line);background:#201b16;color:var(--paper);min-height:44px;border-radius:100px;padding:.6rem 1rem;font-weight:650;transition:background .22s,border-color .22s,transform .28s var(--ease)}.pill:hover,.round:hover{border-color:var(--amber);background:#35281e}.pill:active,.round:active{transform:scale(.96)}.primary{background:var(--amber);color:#251b11;border-color:transparent}.primary:hover{background:#ffdfaf}.primary span{font-size:1.15em}\n.feature{isolation:isolate;position:relative;display:grid;grid-template-columns: minmax(0,.92fr) minmax(0,1.08fr);align-items:center;gap:12px;min-height:565px;padding-block:38px 55px}.feature::before{content:\"\";position:absolute;z-index:-1;inset:0 -1.5%;pointer-events:none;background:radial-gradient(ellipse at 74% 44%,#60322560,transparent 58%)}.feature-copy{position:relative;z-index:2;animation:reveal .8s var(--ease) both}.eyebrow{display:flex;align-items:center;gap:10px;color:var(--amber);margin:0 0 17px}.rule{width:26px;height:1px;background:currentColor}.feature h1{font:400 clamp(44px,6.1vw,96px)/.95 var(--display);letter-spacing:-.07em;margin:0;text-wrap:balance}.feature h1 em{color:var(--amber);font-weight:400}.lede{color:var(--muted);max-width:31ch;margin:26px 0 20px;font-size:clamp(15px,1.5vw,19px)}.text-btn{display:inline-flex;align-items:center;min-height:44px;gap:16px;text-underline-offset:5px;font-weight:680}.text-btn span{display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;width:30px;height:30px;transition:translate .24s}.text-btn:hover span{translate:0 4px}\n.carousel{min-width:0;animation:reveal .9s .09s var(--ease) both}.stage{isolation:isolate;position:relative;overflow:hidden;height:clamp(275px,37vw,445px);perspective:980px;touch-action:pan-y;border-radius:20px;user-select:none;--cover:clamp(125px,18vw,230px)}.projection{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 92%,#d87e5760 0,transparent 57%);animation:lantern 3.2s ease-out both}.projection::before,.projection::after{content:\"\";position:absolute;inset:12% 1.5%;border-block:1px solid #d6a77a26;background:repeating-linear-gradient(90deg,transparent 0 14px,#d6a77a52 14px 21px,transparent 21px 31px) top/100% 3px no-repeat,repeating-linear-gradient(90deg,transparent 0 14px,#d6a77a52 14px 21px,transparent 21px 31px) bottom/100% 3px no-repeat}.projection::after{inset:67% -12% -25%;background:repeating-linear-gradient(90deg,transparent 0 48px,#d6a77a17 48px 49px),repeating-linear-gradient(0deg,transparent 0 28px,#d6a77a16 28px 29px);transform:perspective(120px) rotateX(42deg);border:0;mask-image:linear-gradient(transparent,#000,transparent)}\n.rail{position:absolute;inset:0;transform-style:preserve-3d;transform:translateX(var(--drag,0px));transition:transform .35s var(--ease)}.stage.dragging .rail{transition:none}.slide{appearance:none;display:block;position:absolute;left:50%;top:50%;width:var(--cover);aspect-ratio:2/3;padding:0;border:1px solid #ead3a67a;border-radius:9px;overflow:hidden;transform-origin:center;transform:translate(-50%,-50%) translateX(var(--x)) translateZ(var(--z)) rotateY(var(--ry)) scale(var(--scale));background:#271c17;color:inherit;box-shadow:0 20px 34px #000b;visibility:var(--vis,visible);opacity:var(--alpha,1);filter:brightness(var(--light,1));pointer-events:var(--events,auto);transition:transform .64s var(--ease),opacity .45s,filter .45s,visibility .45s;z-index:var(--order)}.slide .poster{width:100%;height:100%;display:block;object-fit:cover}.slide::after{content:\"\";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 10%,#fff5 49%,transparent 65%);transform:translateX(-110%)}.slide.is-current{border-color:#f6cf94ab;box-shadow:0 22px 48px #000d,0 0 24px #d081512b}.slide.is-current::after{animation:sheen .85s .16s ease-out}.slide.is-current:focus-visible{outline-offset:3px}.deck{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:12px;margin:2px auto 0;width:min(355px,100%)}.round{height:44px;width:44px;padding:0;display:grid;place-items:center;font-size:27px;font-weight:400;line-height:1}.current{text-align:center;min-width:0}.current b{font:400 clamp(18px,2.4vw,25px)/1.1 var(--display);display:block;text-wrap:balance}.current small{display:block;color:var(--amber);margin-top:5px;letter-spacing:.09em}\n.collection{border-top:1px solid var(--line);padding-top:37px;scroll-margin-top:16px}.shelf-header,.shelf-tools{display:flex;justify-content:space-between;align-items:end;gap:12px}.shelf-header .eyebrow{margin-bottom:6px}.shelf-header h2{font:400 clamp(37px,5.6vw,67px)/1 var(--display);letter-spacing:-.06em;margin:0}.shelf-header h2 span{color:var(--amber)}.search{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:100px;padding:.65rem .95rem;color:var(--muted);min-height:44px;width:min(100%,292px);background:#211c17}.search input{color:var(--paper);border:0;background:transparent;min-width:0;width:100%;outline:none}.search:focus-within{border-color:var(--amber)}.search input::placeholder{color:var(--muted)}.shelf-tools{margin:20px 0;align-items:center}.shelf-tools nav{display:flex;flex-wrap:wrap;gap:6px}.shelf-tools .pill{font-size:13px;font-weight:600}.shelf-tools [aria-pressed=true]{border-color:#c49b67;color:#201810;background:#f6cb8d}.shelf-tools output{color:var(--muted);white-space:nowrap;letter-spacing:.06em}\n.shelf{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}.card{width:100%;background:#1d1814;color:inherit;text-align:left;border:1px solid var(--line);border-radius:12px;overflow:hidden;padding:0;display:flex;flex-direction:column;transition:transform .3s var(--ease),border-color .25s,background .25s;animation:reveal .5s var(--delay,0ms) var(--ease) backwards}.card:hover{transform:translateY(-5px);border-color:#b88852;background:#292016}.card-visual{display:block;position:relative;width:100%;aspect-ratio:2/3;overflow:hidden}.card .poster{display:block;width:100%;height:100%;object-fit:cover;transition:scale .45s var(--ease)}.card:hover .poster{scale:1.05}.poster-index{position:absolute;bottom:8px;left:8px;background:#140f0de8;border-radius:4px;padding:3px 6px;letter-spacing:.04em}.card-info{padding:10px 11px 12px;width:100%}.card-info strong{display:block;font:400 clamp(15px,1.6vw,22px)/1.1 var(--display);margin-bottom:.55rem;overflow-wrap:anywhere}.meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px;color:var(--muted);font:500 10px/1.3 var(--mono);letter-spacing:.04em}.tag{border:1px solid #625143;color:var(--paper);border-radius:4px;padding:2px 5px}.draft-mark{color:var(--red)}.empty{grid-column:1/-1;color:var(--muted);padding:16px 0}\nfooter{display:flex;justify-content:space-between;gap:16px;color:var(--muted);border-top:1px solid var(--line);padding:20px 0 30px;margin-top:45px}dialog{background:#211a15;color:var(--paper);border:1px solid #725741;border-radius:20px;padding:26px;width:min(560px,calc(100% - 28px));max-height:calc(100% - 28px);box-shadow:0 32px 80px #000a}dialog[open]{animation:reveal .3s var(--ease)}dialog::backdrop{background:#110d0bd9;backdrop-filter:blur(7px)}.close{position:absolute;right:13px;top:13px}.detail{display:grid;align-items:center;grid-template-columns:minmax(85px,1fr) 1.5fr;gap:20px;padding-top:25px}.detail .poster{display:block;width:100%;border-radius:8px}.detail h2,.import-design h2{font:400 clamp(28px,5vw,43px)/1.05 var(--display);margin:0 0 10px;letter-spacing:-.045em}.detail p:not(.eyebrow),.import-design p:not(.eyebrow){color:var(--muted)}.import-design{padding-top:25px}.import-options{display:grid;gap:12px;margin:20px 0 2px}.import-options a{width:fit-content}.import-options .primary{text-decoration:none;display:inline-flex;align-items:center}.import-options .drive{color:var(--amber);text-underline-offset:4px}\n@keyframes reveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}@keyframes sheen{from{transform:translateX(-110%)}to{transform:translateX(110%)}}@keyframes lantern{from{opacity:.35}to{opacity:1}}\n@media(max-width:980px){.wrap{width:calc(100% - 52px)}.feature{min-height:438px}.shelf{grid-template-columns:repeat(3,minmax(0,1fr))}}\n@media(max-width:650px){.wrap{width:calc(100% - 32px)}.mast{min-height:65px}.mast-note{display:none}.mast .primary{font-size:13px;padding:0 12px}.feature{grid-template-columns:minmax(0,1fr);padding-block:29px 30px;gap:8px}.feature-copy{text-align:center}.feature-copy .eyebrow{justify-content:center;margin-bottom:12px}.feature h1{font-size:clamp(40px,10.8vw,64px)}.lede{margin:14px auto 4px;max-width:34ch}.stage{height:clamp(236px,68vw,360px);--cover:clamp(114px,37vw,185px)}.deck{width:min(292px,100%)}.collection{padding-top:23px}.shelf-header{display:grid;gap:14px}.search{width:100%}.shelf-tools{gap:7px;margin:12px 0}.shelf-tools .pill{padding:.4rem .7rem}.shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card-info strong{font-size:18px}footer{margin-top:30px}}\n@media(max-width:355px){.shelf-tools{align-items:flex-start;flex-direction:column}.mast .mark{display:none}.detail{gap:11px}}\n@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}\n\n/* The scroll surface is native; the separate 3D layer follows its position. */\n.feature{grid-template-columns:minmax(0,.64fr) minmax(0,1.36fr);grid-template-areas:\"copy carousel\";min-height:0;padding-block:22px 33px;gap:12px}\n.feature-copy{grid-area:copy}.carousel{grid-area:carousel}.feature h1{font-size:clamp(38px,4.7vw,72px);line-height:1}.feature-copy .eyebrow{margin-bottom:13px}.lede{font-size:clamp(14px,1.3vw,17px)}\n.stage{height:clamp(340px,44vw,545px);--cover:clamp(165px,24vw,292px);--step:var(--cover);touch-action:auto}\n.rail,.stage.dragging .rail{pointer-events:none;transition:none;transform:none}.slide{pointer-events:none;transition:none}.scroll-track{position:absolute;inset:0;z-index:9;display:flex;align-items:stretch;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;touch-action:pan-x pan-y pinch-zoom;scrollbar-width:none;cursor:grab}.scroll-track::-webkit-scrollbar{display:none}.scroll-track.is-dragging{scroll-snap-type:none;cursor:grabbing}.scroll-track:focus-visible{outline:2px solid var(--amber);outline-offset:-3px;border-radius:20px}.scroll-track::before,.scroll-track::after{content:\"\";flex:0 0 max(0px,calc((100% - var(--step))/2));pointer-events:none}.scroll-slot{appearance:none;flex:0 0 var(--step);padding:0;background:transparent;border:0;scroll-snap-align:center;scroll-snap-stop:always;cursor:inherit}.scroll-slot:focus-visible{outline:2px solid var(--amber);outline-offset:-5px;border-radius:12px}\n.round:disabled{opacity:.42;cursor:default;border-color:var(--line);background:#201b16}.gesture-hint{margin:10px 0 0;text-align:center;color:var(--muted);font:500 10px/1.35 var(--mono);letter-spacing:.13em}.gesture-hint span{color:var(--amber);font-size:17px;vertical-align:-1px;margin-right:3px}\n.collection{padding-top:23px}.shelf-header h2{font-size:clamp(29px,3.8vw,48px)}.shelf-header .eyebrow{font-size:10px}.shelf{grid-template-columns:repeat(6,minmax(0,1fr));gap:13px}.card-info strong{font-size:clamp(14px,1.5vw,19px)}\n@media(max-width:850px){.shelf{grid-template-columns:repeat(4,minmax(0,1fr))}}\n@media(max-width:650px){.feature{grid-template-columns:minmax(0,1fr);grid-template-areas:\"carousel\" \"copy\";gap:21px;padding-block:12px 19px}.stage{height:clamp(271px,87vw,405px);--cover:clamp(152px,51vw,234px)}.feature-copy .eyebrow{display:none}.feature h1{font-size:clamp(27px,7vw,37px);letter-spacing:-.05em}.feature h1 br{display:none}.feature h1 em::before{content:\" \"}.lede{margin:7px auto 0}.text-btn{font-size:13px;gap:8px;min-height:37px}.text-btn span{display:none}.deck{margin-top:0}.gesture-hint{margin-top:5px}.shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.card-info{padding:7px}.card-info strong{font-size:15px}.card-info .meta{gap:4px}.poster-index,.draft-mark{display:none}.shelf-tools .pill{min-height:40px}}\n\n/* Phone layouts are composed for reading and tapping, not scaled down. */\n@media(max-width:650px){\n  .edition{font-size:1rem}\n  .mast .primary{font-size:1rem;min-height:48px}\n  .feature h1{font-size:clamp(1.875rem,7.8vw,2.4rem)}\n  .lede,.text-btn,.search input{font-size:1rem}.text-btn{min-height:48px}\n  .deck{grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;width:min(330px,100%)}\n  .round{width:48px;height:48px}.current b{font-size:1.55rem}.current small{font-size:.875rem;letter-spacing:.04em}\n  .gesture-hint{font-size:.8125rem;letter-spacing:.07em;margin-top:8px}\n  .shelf-header .eyebrow,.shelf-tools output{font-size:.8125rem}\n  .shelf-header h2{font-size:2.2rem}.search{min-height:48px;width:100%}\n  .shelf-tools{flex-wrap:wrap;row-gap:7px}.shelf-tools nav{gap:6px}.shelf-tools .pill{min-height:48px;font-size:.9375rem}\n  .shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}\n  .card-info{padding:10px 8px 13px}.card-info strong{font-size:1.2rem;line-height:1.15}\n  .card-info .meta{font-size:.8125rem;gap:6px}.draft-mark{display:inline}\n  footer{font-size:.8125rem;letter-spacing:.04em;flex-wrap:wrap}\n  #panel{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;min-height:min(83vh,680px);max-height:calc(100vh - 12px);min-height:min(83dvh,680px);max-height:calc(100dvh - 12px);border-radius:24px 24px 0 0;border-bottom:0;padding:16px 20px max(24px,env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}\n  #panel[open]{animation:sheet-in .26s var(--ease)}\n  .panel-top{height:48px;display:flex;justify-content:flex-end;position:sticky;top:0;z-index:2;pointer-events:none}\n  .panel-top .close{position:static;background:#35291f;pointer-events:auto}\n  .detail{display:flex;flex-direction:column-reverse;align-items:flex-start;gap:22px;padding-top:0}\n  .detail>div{width:100%}.detail .eyebrow,.import-design .eyebrow{font-size:.8125rem;line-height:1.4;margin-bottom:9px}\n  .detail h2,.import-design h2{font-size:clamp(2rem,8.5vw,2.75rem);letter-spacing:-.04em;overflow-wrap:anywhere}\n  .detail p:not(.eyebrow){font-size:1.0625rem;margin:10px 0 12px}\n  .detail .tag{font-size:.875rem;padding:4px 8px;display:inline-block}\n  .detail .poster{align-self:center;width:min(64vw,280px,32vh);width:min(64vw,280px,32dvh);height:auto;aspect-ratio:2/3;object-fit:contain;box-shadow:0 12px 30px #0008}\n  .import-design{padding-top:0}.import-design p:not(.eyebrow){font-size:1.0625rem}.import-options .primary{min-height:48px}.import-options .drive{padding-block:11px}\n  html:has(#panel[open]){overflow:hidden}\n}\n@media(max-width:355px){.mast .primary{font-size:.9375rem}.card-info strong{font-size:1.125rem}}\n@keyframes sheet-in{from{transform:translateY(25px);opacity:.7}to{transform:none;opacity:1}}\n.detail-photos{min-width:0;width:100%}.detail-pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;touch-action:pan-x pan-y pinch-zoom;scrollbar-width:none;border-radius:10px}.detail-pages>div{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}.detail-pages .poster{width:100%;height:auto;aspect-ratio:2/3;box-shadow:none}.detail-pagination{margin-top:8px;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:6px;text-align:center}.detail-pagination output{color:var(--amber);font-size:.875rem;white-space:nowrap}.detail-pagination .round{height:44px;width:44px}\n@media(max-width:650px){.detail-photos{width:min(72vw,325px,37vh);width:min(72vw,325px,37dvh);align-self:center}.detail-pagination{margin-top:10px;grid-template-columns:48px 1fr 48px}.detail-pagination .round{height:48px;width:48px}.detail-pages .poster{width:100%}}\n\n.mast-import{display:inline-flex;align-items:center;gap:4px;text-decoration:none;flex-shrink:0}\n</style><div class=\"edition\">\n<a class=\"skip\" href=\"#prestatgeria\">Salta a la prestatgeria</a>\n<header class=\"mast wrap\">\n  <a class=\"brand\" href=\"#\" aria-label=\"Filmoteca, inici\"><span class=\"mark\" aria-hidden=\"true\"><i></i><i></i><i></i></span>Filmoteca<span class=\"brand-dot\">.</span></a>\n  <div class=\"mast-note\"><i aria-hidden=\"true\"></i> ARXIU PRIVAT</div>\n  <a class=\"pill primary mast-import\" href=\"#\" aria-label=\"Importa fotos\"><span aria-hidden=\"true\">＋</span> Importa fotos</a>\n</header>\n<main id=\"contingut\">\n  <section class=\"feature wrap\" aria-labelledby=\"headline\">\n    <div class=\"carousel\" aria-label=\"Carrusel de caràtules\">\n      <div class=\"stage\" id=\"stage\">\n        <div class=\"projection\" aria-hidden=\"true\"></div>\n        <div class=\"rail\" id=\"rail\" aria-hidden=\"true\"></div>\n        <div class=\"scroll-track\" id=\"track\" tabindex=\"0\" aria-label=\"Caràtules. Llisca horitzontalment o utilitza les fletxes del teclat\"></div>\n      </div>\n      <div class=\"deck\">\n        <button class=\"round\" id=\"prev\" type=\"button\" aria-label=\"Caràtula anterior\">‹</button>\n        <div id=\"current\" class=\"current\" aria-live=\"polite\" aria-atomic=\"true\"></div>\n        <button class=\"round\" id=\"next\" type=\"button\" aria-label=\"Caràtula següent\">›</button>\n      </div>\n      <p class=\"gesture-hint\" aria-hidden=\"true\"><span>⟷</span> LLISCA PER EXPLORAR</p>\n    </div>\n    <div class=\"feature-copy\">\n      <p class=\"eyebrow\"><span class=\"rule\"></span> L’ARXIU DE CINEMA FÍSIC</p>\n      <h1 id=\"headline\">El teu cinema.<br><em>A la prestatgeria.</em></h1>\n      <p class=\"lede\">De la cinta a la fitxa. Posa nom i ordre a la teva col·lecció de VHS i DVD.</p>\n      <a class=\"text-btn\" href=\"#prestatgeria\">Explora el catàleg <span aria-hidden=\"true\">↓</span></a>\n    </div>\n  </section>\n  <section class=\"collection wrap\" id=\"prestatgeria\" aria-labelledby=\"shelfTitle\">\n    <div class=\"shelf-header\">\n      <div><p class=\"eyebrow\">01 / CATÀLEG</p><h2 id=\"shelfTitle\">Prestatgeria<span>.</span></h2></div>\n      <label class=\"search\"><svg aria-hidden=\"true\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" viewBox=\"0 0 20 20\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4 4\"/></svg><input id=\"q\" type=\"search\" placeholder=\"Títol o format\" aria-label=\"Cerca a la prestatgeria\"></label>\n    </div>\n    <div class=\"shelf-tools\">\n      <nav aria-label=\"Filtra les fitxes\"><button class=\"pill\" data-filter=\"0\" aria-pressed=\"true\">Totes</button><button class=\"pill\" data-filter=\"1\" aria-pressed=\"false\">Validat</button><button class=\"pill\" data-filter=\"2\" aria-pressed=\"false\">Per revisar</button></nav>\n      <output id=\"result\" aria-live=\"polite\"></output>\n    </div>\n    <div class=\"shelf\" id=\"shelf\"></div>\n  </section>\n</main>\n<footer class=\"wrap\"><span>FILMOTECA / VHS + DVD</span><span>Arxiu privat</span></footer>\n<div class=\"wrap\"><button class=\"pill\" id=\"more\">Mostra’n més</button> <button class=\"pill\" id=\"again\">Actualitza el catàleg</button> <button class=\"pill\" id=\"enter\">Estudi →</button><p id=\"feedback\" role=\"status\"></p></div></div>";
+ function safe(text){const e=document.createElement('span');e.textContent=text;return e.innerHTML}
+ function studio(){host.hidden=true;document.getElementById('work09').hidden=false;modeStudio09(false);window.scrollTo(0,0)}
+ root.querySelector('.mast-import').onclick=e=>{e.preventDefault();studio();document.getElementById('files').click()};
+ root.querySelector('.brand').onclick=e=>{e.preventDefault();window.scrollTo(0,0)};
+ root.querySelectorAll('a[href="#prestatgeria"]').forEach(a=>a.onclick=e=>{e.preventDefault();root.getElementById('prestatgeria').scrollIntoView()});
+ const poster=r=>'<img class="poster" data-p="'+data.indexOf(r)+'" alt="">';
+ function hydrate(){root.querySelectorAll('img[data-p]').forEach(im=>{const r=rows[Number(im.dataset.p)];im.removeAttribute('data-p');im.onerror=()=>{im.removeAttribute('src');im.alt='Imatge no disponible'};lazy09.observe(im);im.dataset.name=r.cover09;im.alt=r.title})}
+ const openCard=i=>window.openDriveGallery(rows[i]);
+ 'use strict';
+const byId=id=>root.getElementById(id);
+const $all=s=>[...root.querySelectorAll(s)];
+const track=byId('track'), rail=byId('rail'), current=byId('current'), shelf=byId('shelf'), result=byId('result'), query=byId('q'), modal=byId('panel'), detail=byId('detail'), prev=byId('prev'), next=byId('next');
+const seenLabel=r=>r[4]===1?'Validat':'Per revisar';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let featured=-1, mode=0, step=1, frame=0, drag=null, ignoreClick=false;
+// Repeat only scroll targets. Wrap poster positions to avoid extra Drive reads.
+const count=data.length, pad=count>1?Math.max(count,10):0;
+const wrap=i=>((i%count)+count)%count;
+const visual=count>1?Math.ceil(7/count)*count:count;
+const slides=Array.from({length:visual},(_,i)=>{
+  const r=data[wrap(i)];
+  const el=document.createElement('div');
+  el.className='slide';
+  el.innerHTML=poster(r);
+  rail.append(el);
+  return el;
+});
+const slots=Array.from({length:count+2*pad},(_,i)=>{
+  const el=document.createElement('button');
+  el.type='button';
+  el.className='scroll-slot';
+  el.addEventListener('click',e=>{
+    if(ignoreClick&&e.detail!==0)return;
+    const pos=track.scrollLeft/step;
+    if(Math.abs(pos-i)<.08)openCard(wrap(i-pad));else go(i);
+  });
+  track.append(el);
+  return el;
+});
+const limit=(n,min,max)=>Math.min(max,Math.max(min,n));
+const layout=[
+  [0,48,0,1,1,1],
+  [73,-10,38,.96,.79,1],
+  [132,-59,43,.86,.61,1],
+  [192,-115,47,.78,.49,0]
+];
+function paint(){
+  frame=0;
+  if(!data.length)return;
+  const pos=limit(track.scrollLeft/step,0,slots.length-1);
+  const nearest=Math.round(pos);
+  slides.forEach((s,i)=>{
+    const delta=i-(pos-pad);
+    const d=delta-visual*Math.round(delta/visual),a=Math.min(3,Math.abs(d)),k=Math.floor(a),t=a-k;
+    const from=layout[k],to=layout[Math.min(3,k+1)];
+    const [x,z,ry,scale,light,alpha]=from.map((v,j)=>v+(to[j]-v)*t);
+    Object.entries({'--x':Math.sign(d)*x+'%', '--z':z+'px','--ry':-Math.sign(d)*ry+'deg','--scale':scale,'--light':light,'--alpha':alpha,'--order':20-Math.round(a*5),'--vis':alpha===0?'hidden':'visible'}).forEach(([key,v])=>s.style.setProperty(key,v));
+    s.classList.toggle('is-current',Math.abs(d)<.5 || d===.5);
+  });
+  if(nearest===featured)return;
+  featured=nearest;
+  const selected=wrap(nearest-pad);
+  focus09=rows[selected].id;
+  slots.forEach((s,i)=>{
+    s.setAttribute('aria-label',(i===featured?'Obre la fitxa de ':'Mostra ')+data[wrap(i-pad)][0]);
+    if(i===featured)s.setAttribute('aria-current','true');else s.removeAttribute('aria-current');
+    s.tabIndex=i===featured?0:-1;
+    if(i!==featured&&(i<pad||i>=pad+count))s.setAttribute('aria-hidden','true');else s.removeAttribute('aria-hidden');
+  });
+  prev.disabled=next.disabled=count<2;
+  const title=document.createElement('b'), index=document.createElement('small');
+  title.textContent=data[selected][0];index.textContent=String(selected+1).padStart(2,'0')+' / '+String(data.length).padStart(2,'0')+' · '+data[selected][3];
+  current.replaceChildren(title,index);
+}
+function schedule(){if(!frame)frame=requestAnimationFrame(paint)}
+let destination=null;
+function releaseTarget(){destination=null}
+track.addEventListener('pointerdown',releaseTarget,{passive:true});
+track.addEventListener('wheel',releaseTarget,{passive:true});
+function go(i,instant=false){
+  i=limit(i,0,slots.length-1);
+  destination=instant||reduced.matches?null:i;
+  track.scrollTo({left:i*step,behavior:instant||reduced.matches?'instant':'smooth'});
+  schedule();
+}
+function size(){if(!slots.length)return;
+  const width=slots[0].getBoundingClientRect().width;
+  if(!width||width===step)return;
+  const i=featured<0?pad+start:featured;
+  step=width;
+  go(i,true);
+}
+// Recenter after a gesture, without reversing the visible animation.
+let settleTimer;
+function settle(){
+  if(!pad||drag||!track.isConnected)return;
+  if(destination!==null&&Math.abs(track.scrollLeft/step-destination)>.02)return;
+  releaseTarget();
+  const pos=track.scrollLeft/step,i=Math.round(pos);
+  if(Math.abs(pos-i)>.02||(i>=pad&&i<pad+count))return;
+  const center=pad+wrap(i-pad);
+  if(slots.includes(root.activeElement))slots[center].focus({preventScroll:true});
+  go(center,true);
+}
+track.addEventListener('scroll',()=>{
+  schedule();clearTimeout(settleTimer);settleTimer=setTimeout(settle,180);
+},{passive:true});
+track.addEventListener('scrollend',settle);
+prev.onclick=()=>go((destination??Math.round(track.scrollLeft/step))-1);
+next.onclick=()=>go((destination??Math.round(track.scrollLeft/step))+1);
+track.addEventListener('keydown',e=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  e.preventDefault();
+  const i=limit(e.key==='Home'?pad:e.key==='End'?pad+count-1:(destination??Math.round(track.scrollLeft/step))+(e.key==='ArrowRight'?1:-1),0,slots.length-1);
+  if(slots.includes(root.activeElement))slots[i].focus({preventScroll:true});
+  go(i);
+});
+// Touch and trackpad scrolling stay browser-native; pointer dragging adds mouse support.
+track.addEventListener('pointerdown',e=>{
+  ignoreClick=false;
+  if(!e.isPrimary||e.button!==0||e.pointerType!=='mouse')return;
+  drag={id:e.pointerId,x:e.clientX,from:track.scrollLeft,moving:false};
+});
+track.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const dx=e.clientX-drag.x;
+  if(!drag.moving&&Math.abs(dx)>7){
+    drag.moving=true;
+    track.setPointerCapture(e.pointerId);
+    track.classList.add('is-dragging');
+  }
+  if(drag.moving)track.scrollLeft=drag.from-dx;
+});
+function finishDrag(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  const m=drag.moving;
+  drag=null;
+  if(!m)return;
+  ignoreClick=true;
+  const i=Math.round(track.scrollLeft/step);
+  track.classList.remove('is-dragging');
+  go(i);
+}
+track.addEventListener('pointerup',finishDrag);
+track.addEventListener('pointercancel',finishDrag);
+track.addEventListener('lostpointercapture',finishDrag);
+track.addEventListener('pointerleave',()=>{if(drag&&!drag.moving)drag=null});
+track.addEventListener('click',e=>{if(ignoreClick&&e.detail!==0){e.stopPropagation();ignoreClick=false}},true);
+if('ResizeObserver' in window)new ResizeObserver(size).observe(track);
+else addEventListener('resize',size);
+if(data.length){size();paint();}else{prev.disabled=true;next.disabled=true;current.textContent=!driveEnabled?'Obre l’Estudi de Google':catalog.error?'No s’ha pogut llegir el catàleg':catalog.loading||!catalog.loaded?'Llegint el catàleg…':orphanCount?'Hi ha fitxes per revisar':'Cap fitxa activa';}
+const norm=v=>v.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+function renderShelf(){
+  const q=norm(query.value.trim());
+  const list=data.map((r,i)=>[r,i]).filter(([r])=>(!mode||r[4]===mode)&&norm(r.slice(0,4).join(' ')).includes(q));
+  result.textContent=list.length===1?'1 fitxa':list.length+' fitxes';
+  shelf.innerHTML=list.map(([r,i],j)=>'<button type="button" class="card" data-card="'+i+'" style="--delay:'+j*34+'ms"><span class="card-visual">'+poster(r)+'<span class="poster-index" aria-hidden="true">'+String(i+1).padStart(2,'0')+'</span></span><span class="card-info"><strong>'+safe(r[0])+'</strong><span class="meta"><span class="tag">'+safe(r[3])+'</span>'+r[1]+(r[4]===2?'<span class="draft-mark">· Per revisar</span>':'')+'</span></span></button>').join('')||'<p class="empty">No hi ha cap fitxa que coincideixi amb la cerca.</p>';
+ hydrate();
+}
+shelf.addEventListener('click',e=>{const b=e.target.closest('button[data-card]');if(b)openCard(Number(b.dataset.card));});
+$all('[data-filter]').forEach(b=>b.onclick=()=>{
+  if(b.dataset.filter==='2'){studio();return}mode=Number(b.dataset.filter);
+  $all('[data-filter]').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));
+  renderShelf();
+});
+query.addEventListener('input',renderShelf);
+
+ byId('more').hidden=catalog.next===null;byId('more').onclick=()=>loadDriveCatalog();
+ byId('again').onclick=()=>loadDriveCatalog(true);byId('enter').onclick=studio;
+ const status25=document.createElement('p');status25.style.cssText='font:13px/1.5 system-ui;color:#f6cb8d;padding:8px 0;margin:0';status25.setAttribute('role','status');
+ status25.textContent=!driveEnabled?'Sense connexió amb Apps Script · 0.9.5':catalog.error||((catalog.profile||'Connectant…')+' · Filmoteca 0.9.5');
+ current.parentNode.insertAdjacentElement('afterend',status25);
+ byId('feedback').textContent=catalog.error||(catalog.loading?'Llegint el catàleg…':orphanCount?'Les fitxes sense títol es conserven a l’Estudi i no apareixen a la portada.':'');
+ renderShelf();hydrate();
+}
+const lazy09=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){lazy09.unobserve(e.target);void setDrivePhoto(e.target,e.target.dataset.name,e.target.alt)}},{rootMargin:'350px'});
+function modeStudio09(v){mode=v;draw()}
+document.getElementById('back09').onclick=()=>{document.getElementById('work09').hidden=true;document.getElementById('front09').hidden=false;home09();window.scrollTo(0,0)};
+home09();
+
+initFilmLots();bootStudio()</script></html>
