@@ -1027,6 +1027,80 @@ async function finishFilm(id,fromLot=false){
 
 
 
+function joinableDraft(id){
+ const d=s.cards[id];
+ return d&&!d.done&&!d.registerId&&id!==activeDraft09&&!draftQueue09.has(id)&&d.ids.every(i=>s.images[i]&&!s.images[i].driveName);
+}
+function joinDrafts(a){
+ if(busy||!joinableDraft(a))return alert('Espera que acabi la importació o la pujada.');
+ const box=document.createElement('dialog');
+ box.className='film-sheet';
+ document.body.append(box);
+ box.onclose=()=>box.remove();
+ function button(label,fn){
+   const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;box.append(b);return b;
+ }
+ function header(title){
+   box.replaceChildren();button('Cancel·la',()=>box.close());
+   const h=document.createElement('h2');h.textContent=title;box.append(h);box.scrollTop=0;
+ }
+ function thumb(parent,id){
+   const img=document.createElement('img');img.alt='';img.style='width:58px;height:76px;object-fit:contain';
+   img.dataset.path='/img/'+id;parent.prepend(img);observer.observe(img);
+ }
+ function choose(){
+   header('Quina fitxa és de la mateixa pel·lícula?');
+   let count=0;
+   for(const [b,d] of Object.entries(s.cards)){
+     if(a===b||!joinableDraft(b))continue;
+     const item=button((d.fields[0]||'Sense títol')+' · '+d.ids.length+' '+(d.ids.length===1?'foto':'fotos'),()=>preview(b));
+     item.style='display:flex;align-items:center;gap:12px;width:100%;margin:8px 0;text-align:left;overflow-wrap:anywhere;white-space:normal';
+     thumb(item,d.ids[0]);count++;
+   }
+   if(!count)box.append('No hi ha cap altra fitxa pendent disponible.');
+ }
+ function preview(b){
+   const first=s.cards[a],second=s.cards[b],ids=first.ids.concat(second.ids);
+   header('Revisa les fotos');button('Canvia de fitxa',choose);
+   if(ids.length>20)return box.append(' Màxim 20 fotos per fitxa.');
+   const strip=document.createElement('div');box.append(strip);
+   function render(){
+     strip.replaceChildren();
+     ids.forEach((id,i)=>{
+       const row=document.createElement('div');row.style='display:flex;align-items:center;gap:6px;margin:8px 0';
+       row.append(roleUI26(ids.length,i,s.images[id].role));thumb(row,id);
+       for(const step of [-1,1]){
+         const move=button(step<0?'↑':'↓',()=>{swapFilmPhoto09(ids,i,step);render()});
+         move.disabled=!ids[i+step];move.setAttribute('aria-label',(step<0?'Puja':'Baixa')+' la foto '+(i+1));row.append(move);
+       }
+       strip.append(row);
+     });
+   }
+   render();
+   const fields=first.fields.map((v,i)=>v.trim()?v:second.fields[i]);
+   first.fields.forEach((v,i)=>{
+     const w=second.fields[i];
+     if(!v.trim()||!w.trim()||v.trim()===w.trim())return;
+     const label=document.createElement('label'),select=document.createElement('select');
+     label.textContent=['Títol','Format','Actors','EAN','ISBN','Referència','Notes'][i]+' · Tria què vols conservar';
+     for(const value of [v,w])select.add(new Option(value,value));
+     select.onchange=()=>fields[i]=select.value;label.append(select);box.append(label);
+   });
+   const submit=button('Ajunta i continua editant',async()=>{
+     if(busy||!joinableDraft(a)||!joinableDraft(b)||first!==s.cards[a]||second!==s.cards[b])return box.close();
+     const before=s.cards,images=s.images;
+     s.cards={...before,[a]:{...first,fields,ids}};delete s.cards[b];
+     s.images={...images};
+     ids.forEach((id,i)=>s.images[id]={...images[id],role:roleUI26(ids.length,i,images[id].role)});
+     box.inert=true;box.oncancel=e=>e.preventDefault();
+     try{await save()}catch(e){s.cards=before;s.images=images;box.close();alert('No s’han pogut ajuntar les fitxes. '+e.message);return}
+     delete sel[b];sel[a]=ids[0];search.value='';box.close();draw();
+     $('title-'+a)?.scrollIntoView({block:'center'});note('Fitxes ajuntades. Ja pots continuar editant.');
+   });
+   submit.className='main';
+ }
+ box.showModal();choose();
+}
 function draw(){
  if(!s)return;observer.disconnect();drivePhotoObserver.disconnect();
  const all=Object.entries(s.cards),done=all.filter(([,d])=>d.done).length;
@@ -1046,7 +1120,7 @@ function draw(){
    const name=esc(d.fields[0]||'Pel·lícula nova'), role=i===cover?'portada':esc(x.role||'foto');
    const gallery=`<button class="photo-view studio-cover" id="photo-${a}" type="button" onclick="openFilmGallery('${a}')" aria-label="Obre les fotos de la pel·lícula"><img alt="Portada" loading="lazy" data-path="${photo}"><span>${d.ids.length} ${d.ids.length===1?'foto':'fotos'}</span></button>`;
    if(d.done)return `<article class="studio-card is-saved">${gallery}<div><h2>${name}</h2><p>${esc(d.fields[1]||'')}${d.fields[1]?' · ':''}${d.registerId?'Desada al Drive':'Prova validada'}</p></div></article>`;
-   return `<article class="studio-card" data-draft09="${a}">${gallery}<div class="studio-fields"><label for="title-${a}">Títol</label><input id="title-${a}" type="text" maxlength="2000" placeholder="Nom de la pel·lícula" value="${esc(upperFilmTitle09(d.fields[0]))}" oninput="editFilmTitle09(event,'${a}')" oncompositionend="editFilmTitle09(event,'${a}')"><label for="fmt-${a}">Format</label><select id="fmt-${a}" onchange="editField('${a}',1,this.value)"><option value="">Tria el format</option>${['VHS','DVD'].map(v=>'<option'+(d.fields[1]===v?' selected':'')+'>'+v+'</option>').join('')}</select><div class="studio-tools"><button type="button" onclick="crop('${a}','${i}')">Retalla la ${role}</button></div>
+   return `<article class="studio-card" data-draft09="${a}">${gallery}<div class="studio-fields"><label for="title-${a}">Títol</label><input id="title-${a}" type="text" maxlength="2000" placeholder="Nom de la pel·lícula" value="${esc(upperFilmTitle09(d.fields[0]))}" oninput="editFilmTitle09(event,'${a}')" oncompositionend="editFilmTitle09(event,'${a}')"><label for="fmt-${a}">Format</label><select id="fmt-${a}" onchange="editField('${a}',1,this.value)"><option value="">Tria el format</option>${['VHS','DVD'].map(v=>'<option'+(d.fields[1]===v?' selected':'')+'>'+v+'</option>').join('')}</select><div class="studio-tools"><button type="button" onclick="crop('${a}','${i}')">Retalla la ${role}</button>${pendingCount>1?`<button type="button" onclick="joinDrafts('${a}')">Ajunta amb una altra fitxa</button>`:''}</div>
    <details class="fields-extra"><summary>Més dades</summary>${['Actors','EAN','ISBN','Referència','Notes'].map((l,n)=>`<label>${l}<input maxlength="2000" value="${esc(upperFilmTitle09(d.fields[n+2]))}" oninput="editFilmTitle09(event,'${a}',${n+2})" oncompositionend="editFilmTitle09(event,'${a}',${n+2})"></label>`).join('')}</details>${discardDraftUI09(a,d)}
    <button class="main studio-save" type="button" onclick="finishFilm('${a}')">${driveEnabled?'Desa al Drive':'Valida la prova'}</button></div></article>`;
  }).join('');
@@ -1134,7 +1208,7 @@ function initFilmLots(){
         const discard=btn('Descarta',()=>{group.splice(n,1);if(!group.length)groups.splice(g,1);originals=originals.filter(x=>x!==p);URL.revokeObjectURL(p.url);if(!originals.length){review.close();reset();note('No queda cap foto seleccionada.');}else display();},'Descarta '+p.file.name);discard.className='discardPhoto09';li.append(discard);list.append(li);
       }
       section.append(list);
-      if(g>0){const join=btn('Ajunta amb l’anterior',()=>{groups.splice(g-1,2,[...groups[g-1],...group]);display()},'Ajunta la pel·lícula '+(g+1)+' amb l’anterior');join.classList.add('lot-advanced');section.append(join);}
+      if(g>0){const join=btn('Ajunta amb l’anterior',()=>{groups.splice(g-1,2,[...groups[g-1],...group]);display()},'Ajunta la pel·lícula '+(g+1)+' amb l’anterior');section.append(join);}
       frag.append(section);
     }
     el('lotRows').replaceChildren(frag);
