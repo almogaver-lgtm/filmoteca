@@ -262,7 +262,7 @@ function processaFilmoteca(){
   if(Session.getEffectiveUser().getEmail().trim().toLowerCase()!==STORAGE25_)throw Error('Compte incorrecte');
   const cache=CacheService.getScriptCache();
   cache.put('privateDrive09',ScriptApp.getOAuthToken(),300);
-  try{warm13_(PropertiesService.getScriptProperties(),cache)}catch(_){console.warn('No s’ha pogut preparar la prestatgeria.')}
+  try{prepare14_(PropertiesService.getScriptProperties(),cache)}catch(_){console.warn('No s’ha pogut preparar la prestatgeria.')}
 }
 let ownerSession09_;
 function driveSession09_(){
@@ -535,6 +535,7 @@ function publicRead_(q){
       if(jpeg.length<95000)try{cache.put(k,jpeg,1800)}catch(_){}
       return json({jpeg});
     };
+    if(q.view==='covers')return json(covers14_(cache,p.getProperties(),q));
     if(!photo&&q.view!=='catalog')return json({error:'invalid'});
     if(!photo&&q.refresh!=='1'){
       try{
@@ -545,7 +546,7 @@ function publicRead_(q){
     const key='view1:'+q.id;
     if(photo&&(!UUID_RE_.test(q.id)&&!PHOTO_RE_.test(q.id)||!/^\d{1,3}$/.test(q.n)))return json({error:'invalid'});
     if(photo){
-      const hit=cache.get(key);
+      const hit=JSON.parse(cache.get('photoIndex14')||'{}')[key];
       if(hit){
         const row=JSON.parse(hit),v=galleryVisibility09_(p,q.id),name=row.photos[Number(q.n)];
         if(!name||v.row||v.photos.includes(name))return json({error:'hidden'});
@@ -562,7 +563,14 @@ function publicRead_(q){
       const spine=Array.isArray(r.roles)&&r.roles.length===r.photos.length?r.roles.indexOf('Llom'):r.photos.length===3?1:-1;
       out.push({id:r.id,title:r.fields[0],format:r.fields[1],actors:r.fields[2],spineIndex:photos.indexOf(r.photos[spine]),updated:r.updated,total:photos.length});
     }
-    if(!photo&&out.length)try{cache.putAll(index,60)}catch(_){}
+    if(!photo&&out.length)try{cache.put('photoIndex14',JSON.stringify(index),180)}catch(_){}
+    if(!photo&&q.refresh==='1'){
+      try{
+        const ready=ready13_(cache,settings,{spines:'1'});
+        if(ready&&ready.packs&&JSON.stringify(ready.rows)===JSON.stringify(out))return json(ready);
+      }catch(_){}
+      if(!cache.get('refresh14'))cache.put('refresh14',String(Date.now()),1800);
+    }
     return photo?json({error:'missing'}):json({rows:out});
   }catch(e){return json({error:'unavailable'})}finally{ownerSession09_=null}
 }
@@ -575,30 +583,37 @@ function visibility13_(settings){
   const keys=Object.keys(settings).filter(k=>k.startsWith('vis09:')).sort();
   return fingerprint13_(JSON.stringify(keys.map(k=>[k,settings[k]])));
 }
-function store13_(cache,key,body){
+function store13_(cache,key,body,pack=false){
+  const step=pack?90000:20000;
   const chunks={};
-  for(let i=0;i<body.length;i+=20000)chunks[key+':'+i]=body.slice(i,i+20000);
-  try{cache.putAll(chunks,21600)}catch(_){}
+  for(let i=0;i<body.length;i+=step)chunks[(pack?'pack:':'')+key+':'+i]=body.slice(i,i+step);
+  try{cache.putAll(chunks,pack?240:21600)}catch(_){}
 }
 function read13_(cache,meta){
   const keys=[];
-  for(let i=0;i<meta.length;i+=20000)keys.push(meta.rev+':'+i);
+  const pack=typeof meta.count==='number';
+  for(let i=0;i<meta.length;i+=pack?90000:20000)keys.push((pack?'pack:':'')+meta.rev+':'+i);
   try{
     const hits=cache.getAll(keys);
     if(keys.length&&keys.every(k=>hits[k]))return JSON.parse(keys.map(k=>hits[k]).join(''));
   }catch(_){}
   const text=readText_(meta.file);
   if(fingerprint13_(text)!==meta.rev)throw Error('Índex pendent de renovar.');
-  store13_(cache,meta.rev,text);
+  store13_(cache,meta.rev,text,pack);
   return JSON.parse(text);
 }
 function ready13_(cache,settings,q){
   const meta=JSON.parse(settings.shelf13||'null');
-  if(!meta||Date.now()-meta.checked>180000||meta.visibility!==visibility13_(settings))return null;
-  if(q.spines==='1'&&q.rev===meta.rev)return {same:true};
+  if(!meta||meta.visibility!==visibility13_(settings)||cache.get('refresh14'))return null;
+  const manifest=JSON.parse(settings.covers14||'null');
+  const use=manifest?.rev===meta.rev&&['done','idle'].includes(settings.state14);
+  const rev=use?fingerprint13_(meta.rev+settings.covers14):meta.rev;
+  if(q.spines==='1'&&q.rev===rev)return {same:true};
   const book=read13_(cache,meta);
-  try{cache.putAll(book.index,180)}catch(_){}
-  return q.spines==='1'?{rows:book.rows,spines:book.spines,rev:meta.rev}:{rows:book.rows};
+  try{cache.put('photoIndex14',JSON.stringify(book.index),180)}catch(_){}
+  if(q.spines!=='1')return {rows:book.rows};
+  const packs=use?groups14_(book).map((ids,i)=>({ids,version:manifest.parts[i]?.rev})):undefined;
+  return {rows:book.rows,spines:book.spines,rev,packs};
 }
 function build13_(p,settings,previous){
   const rows=[],index={},spines={},missing=[];
@@ -672,4 +687,117 @@ function warm13_(p,cache){
   const pending=book.missing.length;
   p.setProperty('shelf13',JSON.stringify({file,source,visibility,rev,length:text.length,pending,
     retry:pending&&before===pending&&pending<=24?now+1800000:0,checked:now,saved:now}));
+}
+
+// Les portades es preparen una sola vegada i quan es demanen novetats.
+function groups14_(book){
+  const order=new Intl.Collator('ca',{numeric:true,sensitivity:'base'});
+  const rows=book.rows.slice().sort((a,b)=>order.compare(a.title.trim(),b.title.trim()));
+  const groups=[];
+  for(let i=0;i<rows.length;i+=12)groups.push(rows.slice(i,i+12).map(r=>r.id));
+  return groups;
+}
+function sources14_(root){
+  const dir=unique_(root,'Fotos').id;
+  const links=new Map();
+  let pageToken;
+  do{
+    const opts={q:"trashed = false and mimeType = 'image/jpeg' and ('"+dir+"' in parents or appProperties has { key='filmRoot' and value='"+dir+"' })",
+      spaces:'drive',pageSize:500,fields:'nextPageToken,incompleteSearch,files(name,parents,appProperties,thumbnailLink)'};
+    if(pageToken)opts.pageToken=pageToken;
+    const page=files09_.list(opts);
+    if(page.incompleteSearch)throw Error('Lectura incompleta.');
+    for(const f of page.files||[]){
+      const names=new Set();
+      if(f.parents?.includes(dir))names.add(f.name);
+      if(f.appProperties?.filmRoot===dir)names.add(f.appProperties.filmKey);
+      for(const name of names)links.set(name,links.has(name)?null:f.thumbnailLink);
+    }
+    pageToken=page.nextPageToken;
+  }while(pageToken);
+  return links;
+}
+function pack14_(ids,book,links){
+  const jobs=[],keys=[],out={};
+  for(const id of ids){
+    const name=JSON.parse(book.index['view1:'+id]).photos[0],url=links.get(name);
+    if(!/^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(url||''))continue;
+    keys.push(id);
+    jobs.push({url:url.replace(/=s[0-9]+$/,'=s360'),headers:{Authorization:'Bearer '+driveSession09_()},followRedirects:false,muteHttpExceptions:true});
+  }
+  if(jobs.length)UrlFetchApp.fetchAll(jobs).forEach((res,i)=>{
+    if(res.getResponseCode()!==200||!res.getBlob().getContentType().startsWith('image/'))return;
+    const jpeg=Utilities.base64Encode(res.getContent());
+    if(jpeg.length&&jpeg.length<200000)out[keys[i]]=jpeg;
+  });
+  return out;
+}
+function prepare14_(p,cache){
+  const signal=cache.get('refresh14');
+  const state=p.getProperty('state14');
+  if(state==='done'){
+    const manifest=JSON.parse(p.getProperty('covers14')||'{"parts":[]}');
+    for(const part of manifest.parts){
+      const keys=[];
+      for(let i=0;i<part.length;i+=20000)keys.push(part.rev+':'+i);
+      if(keys.length)cache.removeAll(keys);
+    }
+    p.setProperty('state14','idle');
+    cache.put('privateDrive09',ScriptApp.getOAuthToken(),300);
+  }
+  if((state==='idle'||state==='done'||state==='failed')&&!signal)return;
+  const started=Date.now();
+  if(state&&Number(state)>started)return;
+  p.setProperty('state14',String(started+180000));
+  try{
+    if(signal||!state||state==='spines')warm13_(p,cache);
+    const settings=p.getProperties(),meta=JSON.parse(settings.shelf13||'null');
+    if(!meta||meta.visibility!==visibility13_(settings))throw Error('Canvis pendents.');
+    const book=read13_(cache,meta);
+    const groups=groups14_(book);
+    const manifest=JSON.parse(settings.covers14||'{"parts":[]}');
+    manifest.rev=meta.rev;
+    const root=settings.FILMOTECA_FOLDER;
+    let links,dir;
+    for(let i=0;i<groups.length;i++){
+      const ids=groups[i],old=manifest.parts[i];
+      const key=fingerprint13_(JSON.stringify(ids.map(id=>[id,JSON.parse(book.index['view1:'+id]).photos[0]])));
+      if(old?.key===key&&old.count===ids.length)continue;
+      if(Date.now()-started>42000){
+        p.setProperty('state14','more');
+        return;
+      }
+      if(!links){
+        links=sources14_(root);
+        if(!links.size)throw Error('No hi ha miniatures.');
+        dir=folder_(root,'Filmoteca - Portades (cau)');
+      }
+      const images=pack14_(ids,book,links);
+      if(!Object.keys(images).length)throw Error('Falten les portades del lot.');
+      const text=JSON.stringify(images),rev=fingerprint13_(text);
+      const name='Portades-'+String(i+1).padStart(3,'0')+'.json';
+      const blob=Utilities.newBlob(text,'application/json',name);
+      let file=old?.file;
+      if(file)files09_.update({},file,blob);
+      else file=files09_.create({name,parents:[dir],mimeType:'application/json'},blob).id;
+      manifest.parts[i]={file,key,rev,length:text.length,count:Object.keys(images).length};
+      p.setProperty('covers14',JSON.stringify(manifest));
+      store13_(cache,rev,text,true);
+    }
+    manifest.parts.length=groups.length;
+    p.setProperty('covers14',JSON.stringify(manifest));
+    if(signal&&cache.get('refresh14')===signal)cache.remove('refresh14');
+    p.setProperty('state14',meta.pending&&meta.retry<=Date.now()?'spines':'idle');
+  }catch(e){
+    p.setProperty('state14','failed');
+    if(signal&&cache.get('refresh14')===signal)cache.remove('refresh14');
+    throw e;
+  }
+}
+function covers14_(cache,settings,q){
+  const meta=JSON.parse(settings.shelf13||'null'),manifest=JSON.parse(settings.covers14||'null');
+  if(!['done','idle'].includes(settings.state14)||!meta||!manifest||manifest.rev!==meta.rev||meta.visibility!==visibility13_(settings)||!/^\d{1,4}$/.test(q.part))return {error:'missing'};
+  const item=manifest.parts[Number(q.part)];
+  if(!item||item.rev!==q.version)return {error:'missing'};
+  return {images:read13_(cache,item)};
 }

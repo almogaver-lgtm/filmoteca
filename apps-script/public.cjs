@@ -14,7 +14,7 @@ ctx.readFilmotecaPhoto_=(_,n,preview)=>preview?'small:'+n:n
 const get=(view,fields={})=>ctx.doGet({parameter:{view,...fields}})
 props['vis09:'+id]=JSON.stringify({photos:['retired']})
 assert.deepEqual(get('catalog').rows,[{id,title:'Film',format:'DVD',actors:'Cast',spineIndex:-1,updated:'date',total:1}])
-assert.ok(cache.has('view1:'+id))
+assert.ok(JSON.parse(cache.get('photoIndex14'))['view1:'+id])
 assert.equal(get('photo',{id,n:'0',size:'480'}).jpeg,'small:visible')
 assert.equal(get('photo',{id,n:'0'}).jpeg,'visible')
 assert.ok(get('photo',{id,n:'1'}).error)

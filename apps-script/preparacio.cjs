@@ -43,3 +43,37 @@ assert.deepEqual(load().rows,[])
 warm()
 assert.deepEqual(load().rows,[])
 console.log('Índex privat, lloms, recuperació des de Drive, canvis i retirades verificats.')
+
+// El rellotge renova la sessió, però no escaneja el registre sense una petició.
+delete data['vis09:'+id]
+cache.put=(k,v)=>map.set(k,v)
+cache.remove=k=>map.delete(k)
+let scans=0
+ctx.list_=()=>{scans++;return [{id:'test',version,name:'0'.repeat(36)+'.json'}]}
+ctx.sources14_=()=>new Map([['cover','https://test.googleusercontent.com/preview=s220']])
+ctx.folder_=()=>'thumbs'
+const volumes=new Map()
+ctx.writePart=b=>{volumes.set('part',b);return {id:'part'}}
+ctx.readText_=key=>key==='part'?volumes.get(key):body
+vm.runInContext("files09_.create=(_,b)=>writePart(b);files09_.update=(_,id,b)=>id==='part'?writePart(b):write(b)",ctx)
+const trigger=()=>ctx.prepare14_(props,cache)
+trigger()
+const packs=load().packs
+assert.equal(packs.length,1)
+assert.equal(packs[0].ids[0],id)
+const start=scans
+trigger();trigger()
+assert.equal(scans,start)
+const covers=()=>ctx.publicRead_({view:'covers',part:'0',version:packs[0].version})
+assert.equal(covers().images[id],'anBlZw==')
+assert.equal(ctx.publicRead_({view:'covers',part:'0',version:'old'}).error,'missing')
+map.clear();map.set('privateDrive09','test')
+assert.equal(covers().images[id],'anBlZw==')
+data['vis09:'+id]=JSON.stringify({row:true,photos:[]})
+assert.equal(covers().error,'missing')
+assert.deepEqual(load({refresh:'1'}).rows,[])
+assert.ok(map.has('refresh14'))
+trigger()
+assert.equal(map.has('refresh14'),false)
+assert.deepEqual(load().rows,[])
+console.log('Portades preparades, càrrega manual i activador en repòs verificats.')
