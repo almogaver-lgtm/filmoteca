@@ -1,7 +1,7 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict')
 const cache=new Map(),files=new Map(),photo='f'+'0'.repeat(24)+'-abcdefghijklmnop.jpg'
 let reads=0,broken=true
-const ctx={CacheService:{getScriptCache:()=>({getAll:keys=>Object.fromEntries(keys.map(k=>[k,cache.get(k)])),put:(k,v)=>cache.set(k,v),remove:k=>cache.delete(k)})},UrlFetchApp:{fetchAll:batch=>batch.map(req=>{
+const ctx={CacheService:{getScriptCache:()=>({getAll:keys=>Object.fromEntries(keys.map(k=>[k,cache.get(k)])),put:(k,v)=>cache.set(k,v),putAll:o=>Object.entries(o).forEach(([k,v])=>cache.set(k,v)),remove:k=>cache.delete(k)})},UrlFetchApp:{fetchAll:batch=>batch.map(req=>{
  const id=decodeURIComponent(req.url.split('/').pop().split('?')[0])
  reads++
  return {getResponseCode:()=>200,getContentText:()=>files.get(id).body}

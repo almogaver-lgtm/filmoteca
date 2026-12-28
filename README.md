@@ -2,7 +2,7 @@
 
 ## Catàleg públic
 
-GitHub Pages serveix els tres fitxers de `docs/`. El catàleg públic consulta la versió 35 de Google Apps Script sense credencials. Mostra una selecció inicial de 60 pel·lícules a la prestatgeria i 30 fitxes a la graella. La selecció es conserva durant la sessió de la pestanya.
+GitHub Pages serveix els tres fitxers de `docs/`. El catàleg públic consulta la versió 36 de Google Apps Script sense credencials. Mostra una selecció inicial de 60 pel·lícules a la prestatgeria i 30 fitxes a la graella. La selecció es conserva durant la sessió de la pestanya.
 
 El navegador reutilitza el catàleg públic durant cinc minuts mentre el torna a consultar. Les miniatures es poden reutilitzar durant set dies i es descarten quan canvia la versió de la fitxa o la llista visible. La navegació demana `view=photo&size=480` amb un màxim de tres lectures simultànies. Si Drive no té miniatura, el servidor torna la foto i el navegador la redueix. La galeria demana els originals. No es desen fotos ni dades del registre al repositori.
 

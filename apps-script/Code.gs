@@ -300,9 +300,9 @@ function snapshots09_(folder){
   const files=list_(folder).filter(f=>/^[a-f0-9-]{36}\.json$/.test(f.name));
   // Només es reutilitza una còpia si Drive confirma la mateixa versió.
   const cache=CacheService.getScriptCache(), rows=[];
-  for(let i=0;i<files.length;i+=25){
-    const batch=files.slice(i,i+25),missing=[];
-    const keys=batch.map(f=>f.version?'reg24:'+f.id+':'+f.version:null);
+  for(let i=0;i<files.length;i+=50){
+    const batch=files.slice(i,i+50),missing=[],pending={};
+    const keys=batch.map(f=>f.version?'reg36:'+f.id+':'+f.version:null);
     let hits={};try{hits=cache.getAll(keys.filter(Boolean))}catch(_){}
     const parts=batch.map((f,j)=>{
       if(keys[j]&&hits[keys[j]])try{return JSON.parse(hits[keys[j]]).map(cleanRow_)}catch(_){}
@@ -315,8 +315,9 @@ function snapshots09_(folder){
         if(res.getResponseCode()!==200)throw Error('Lectura del registre incompleta ('+res.getResponseCode()+').');
         const body=res.getContentText('UTF-8');
         parts[j]=JSON.parse(body).map(cleanRow_);
-        if(keys[j]&&body.length<20000)try{cache.put(keys[j],body,600)}catch(_){}
+        if(keys[j]&&body.length<20000)pending[keys[j]]=body;
       });
+      if(Object.keys(pending).length)try{cache.putAll(pending,21600)}catch(_){}
     }
     parts.forEach(group=>group.forEach(r=>rows.push(r)));
   }
