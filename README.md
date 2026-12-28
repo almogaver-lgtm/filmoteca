@@ -2,13 +2,15 @@
 
 ## Catàleg públic
 
-GitHub Pages serveix `docs/index.html` i `docs/catalog.js`. La vista pública consulta la implementació 28 de Google Apps Script amb peticions GET sense credencials. Mostra les fitxes amb títol i fotografies visibles, permet consultar les imatges i aplica la cerca, el filtre de format i l’ordre abans de paginar de 12 en 12. No conté eines d’edició ni dades del registre desades al repositori.
+GitHub Pages serveix els tres fitxers de `docs/`. El catàleg públic consulta la versió 35 de Google Apps Script sense credencials. Mostra una selecció inicial de 60 pel·lícules a la prestatgeria i 30 fitxes a la graella. La selecció es conserva durant la sessió de la pestanya.
+
+El navegador reutilitza el catàleg públic durant cinc minuts mentre el torna a consultar. Les miniatures es poden reutilitzar durant set dies i es descarten quan canvia la versió de la fitxa o la llista visible. La navegació demana `view=photo&size=480` amb un màxim de tres lectures simultànies. Si Drive no té miniatura, el servidor torna la foto i el navegador la redueix. La galeria demana els originals. No es desen fotos ni dades del registre al repositori.
 
 Per mantenir les dues implementacions separades, conserva l’URL privada de gestió i l’URL pública de consulta. La segona s’executa com a desplegador amb accés anònim. La ruta `view=catalog` retorna els camps públics i `view=photo` resol una foto visible per fitxa i posició. L’accés a l’estudi requereix una identitat autoritzada. La lectura depèn de l’activador del compte d’emmagatzematge. Si es canvia l’URL pública, cal actualitzar `endpoint` a `docs/catalog.js`. Executa també `node public.cjs` des de `apps-script` per comprovar les restriccions de consulta.
 
 ## Administració 0.9.5
 
-El codi és a [apps-script](apps-script/). L’estudi privat continua a la versió 27 de Google Apps Script, publicada el 20 de desembre de 2026. El carrusel és circular, ordena els títols alfabèticament i tria una portada inicial aleatòria.
+El codi és a [apps-script](apps-script/). Aquesta còpia de l’estudi és anterior al projecte privat de Google. No la facis servir per substituir el projecte actiu. El carrusel és circular, ordena els títols alfabèticament i tria una portada inicial aleatòria.
 
 ## Restauració
 

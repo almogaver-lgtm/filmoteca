@@ -145,19 +145,33 @@ function init(root,rows,io,state={}){
  const $=id=>root.getElementById(id);let data=rows.slice().sort((a,b)=>collator.compare(a.title.trim(),b.title.trim()));
  let view=state.view||(()=>{try{const v=localStorage.getItem('filmoteca-view11');if(v==='shelf'||v==='carousel')return v}catch{}return innerWidth<=700?'carousel':'shelf'})();
  let list=[],slides=[],pos=0,raf=0,drag=null,suppressUntil=0,visible=state.visible||30,shelfAll=!!state.shelfAll,randomIds=state.randomIds||[],shelfComponent=null,shelfMount=null,lastShelfKey='',lastGridKey='',lastGridLimit=0,disposed=false;
- const lazy=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){lazy.unobserve(e.target);const job=e.target.__filmLoad11;if(job&&e.target.isConnected)job(false)}},{rootMargin:'160px'});
- function defer(target,job,urgent=false){if(urgent){job(true);return}target.__filmLoad11=job;lazy.observe(target)}
- function image(target,row,role='cover',urgent=false){const img=make('img');img.alt='';img.decoding='async';img.width=200;img.height=300;target.append(img);defer(img,priority=>{io.thumb(row,role,priority).then(value=>{if(img.isConnected&&value?.src)img.src=value.src}).catch(()=>{})},urgent);return img}
+ const lazy=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){lazy.unobserve(e.target);const job=e.target.__filmLoad11;if(job&&e.target.isConnected)job(false)}},{rootMargin:'36px'});
+ function defer(target,job,urgent=false){target.__filmLoad11=job;if(urgent)job(true);else lazy.observe(target)}
+ function image(target,row,role='cover',urgent=false){
+   const img=make('img');
+   img.alt='';img.decoding='async';img.width=200;img.height=300;target.append(img);
+   defer(img,priority=>{
+     io.thumb(row,role,priority,img).then(value=>{
+       if(img.isConnected&&value?.src)img.src=value.src;
+     }).catch(error=>{
+       if(!disposed&&img.isConnected&&error.name==='AbortError')lazy.observe(img);
+     });
+   },urgent);
+   return img;
+ }
  function cover(row,urgent=false){const span=make('span','cover-face');image(span,row,'cover',urgent);return span}
  function facetValues(row,id){return facets.find(f=>f[0]===id)?.[2](row)||[]}
  function populateFacets(){for(const [id,label,values] of facets){const sel=$(id),old=state.facets?.[id]||'';const byNorm=new Map();for(const val of data.flatMap(values))if(val&&!byNorm.has(norm(val)))byNorm.set(norm(val),val);const opts=[...byNorm.values()].sort(collator.compare);sel.replaceChildren(new Option(label,''),...opts.map(v=>new Option(id==='fDecade'?v+'–'+(Number(v)+9):v,norm(v))));sel.hidden=!opts.length;sel.disabled=!opts.length;sel.value=byNorm.has(old)?old:''}}
  function filtersActive(){return !!norm($('catalogSearch').value)||facets.some(([id])=>$(id).value)}
  function filtered(row){return match(row,$('catalogSearch').value)&&facets.every(([id,,values])=>!$(id).value||values(row).some(v=>norm(v)===$(id).value))}
- function randomize(){const ids=data.map(r=>r.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}randomIds=ids.slice(0,60);state.randomIds=randomIds.slice()}
- if(!randomIds.length||!randomIds.some(id=>data.some(r=>r.id===id)))randomize();
+ function randomize(){const ids=data.map(r=>r.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}randomIds=ids.slice(0,60);state.randomIds=randomIds.slice()
+   try{sessionStorage.setItem('filmoteca-random12',JSON.stringify(randomIds))}catch{}
+ }
+ try{if(!randomIds.length)randomIds=JSON.parse(sessionStorage.getItem('filmoteca-random12'))||[]}catch{}
+ if(!Array.isArray(randomIds)||randomIds.length!==Math.min(60,data.length)||!randomIds.every(id=>data.some(r=>r.id===id)))randomize();
  function shelfInfo(f){const r=f?.original||null;$('shelfName').textContent=r?r.title:'Passa el ratolí pels lloms · Clica per girar una pel·lícula';$('shelfName').classList.toggle('hint',!r);$('shelfMeta').textContent=r?[r.format,r.collection].filter(Boolean).join(' · '):'VHS i DVD · Ordenació alfabètica';$('shelfOpen').hidden=true}
  function closeSpine(){shelfComponent?.destroy();shelfComponent=null;shelfMount=null;lastShelfKey='';shelfInfo(null)}
- function asFilm(r){return {id:String(r.id),title:r.title,format:r.format,original:r,bindSpine(spine,slot){if(io.hasSpine(r)){image(spine,r,'spine');return}defer(slot,priority=>{io.thumb(r,'cover',priority).then(value=>{if(slot.isConnected&&value?.colors){const [c,a,ink]=value.colors;slot.style.setProperty('--c',c);slot.style.setProperty('--a',a);slot.style.setProperty('--ink',ink)}}).catch(()=>{})})},bindCover(target){image(target,r,'cover',true)}}}
+ function asFilm(r){return {id:String(r.id),title:r.title,format:r.format,original:r,bindSpine(spine,slot){if(io.hasSpine(r)){image(spine,r,'spine');return}defer(slot,priority=>{io.palette(r).then(value=>{if(slot.isConnected&&value?.colors){const [c,a,ink]=value.colors;slot.style.setProperty('--c',c);slot.style.setProperty('--a',a);slot.style.setProperty('--ink',ink)}}).catch(()=>{})})},bindCover(target){image(target,r,'cover',true)}}}
  function renderShelves(){const host=$('shelves'),active=filtersActive(),subset=active||shelfAll?list:list.filter(r=>randomIds.includes(r.id));$('shuffle').hidden=active;$('allShelves').hidden=active;$('allShelves').setAttribute('aria-pressed',String(shelfAll));$('allShelves').textContent=shelfAll?'Torna a la selecció':'Tota la col·lecció';$('shelfCount').textContent=active?`${subset.length} coincidències`:shelfAll?`${subset.length} pel·lícules · col·lecció completa`:`Selecció aleatòria · ${subset.length} de ${list.length}`;if(!subset.length){closeSpine();host.replaceChildren(make('p','empty',io.message()||'Cap pel·lícula trobada.'));return}const key=subset.map(r=>[r.id,r.title,r.format,r.updated].join(':')).join('|');if(shelfComponent&&lastShelfKey===key)return;lastShelfKey=key;const films=subset.map(asFilm);if(!shelfComponent){host.replaceChildren();shelfMount=make('div');host.append(shelfMount);shelfComponent=window.FilmotecaShelf11.init(shelfMount,films,{onOpen:f=>io.open(f.original),onHover:shelfInfo})}else shelfComponent.update(films)}
  function renderGrid(){const host=$('publicGrid'),key=list.map(r=>r.id+':'+r.title+':'+r.updated).join('|'),limit=Math.min(visible,list.length);if(key!==lastGridKey||limit<lastGridLimit){host.replaceChildren();lastGridLimit=0;lastGridKey=key}if(!list.length){host.replaceChildren(make('p','empty',io.message()||'Cap pel·lícula coincideix amb els filtres.'))}else{if(host.querySelector('.empty'))host.replaceChildren();const fragment=document.createDocumentFragment();for(const r of list.slice(lastGridLimit,limit)){const b=make('button','cover-button');b.type='button';b.setAttribute('aria-label','Obre '+r.title);b.append(cover(r),make('span','caption',r.title));b.onclick=()=>io.open(r);fragment.append(b)}host.append(fragment)}lastGridLimit=limit;$('gridCount').textContent=`${limit} de ${list.length}`;$('more').hidden=limit>=list.length;$('more').textContent=`Mostra'n més · ${limit} de ${list.length}`}
  function updateFilterSummary(){const n=facets.filter(([id])=>$(id).value).length;$('filterBadge').textContent=n?'('+n+')':'';$('filterSummary').textContent=`${list.length} ${list.length===1?'resultat':'resultats'} · Carrusel, prestatgeria i catàleg`;$('catalogClear').disabled=!filtersActive();$('filterJump').textContent=filtersActive()?`⌕ Filtres · ${list.length} ↓`:'⌕ Cerca i filtres ↓';state.query=$('catalogSearch').value;state.facets=Object.fromEntries(facets.map(([id])=>[id,$(id).value]));state.visible=visible;state.view=view;state.shelfAll=shelfAll;state.filtersOpen=!$('filterOptions').hidden}

@@ -197,11 +197,18 @@ function listFilmotecaGallery_(props, offset) {
 }
 
 function readFilmotecaPhoto(name) { return studioCall_('readFilmotecaPhoto', [name]); }
-function readFilmotecaPhoto_(props, name) {
+function readFilmotecaPhoto_(props, name,preview=false) {
   if (typeof name !== 'string'||!/^f[a-f0-9]{24}-[a-zA-Z0-9]{16}\.jpg$/.test(name)) throw Error('Referència de foto no vàlida.');
   const root=props.getProperty('FILMOTECA_FOLDER'),dir=root&&unique_(root,'Fotos');
-  const file=dir&&resolve26_(dir.id,name);
+  const file=dir&&resolve26_(dir.id,name,preview);
   if(!file||file.mimeType!=='image/jpeg')throw Error('La foto no consta a Filmoteca.');
+  if(preview && /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(file.thumbnailLink||'')){
+    try{
+      const url=file.thumbnailLink.replace(/=s[0-9]+$/, '=s480');
+      const res=UrlFetchApp.fetch(url,{headers:{Authorization:'Bearer '+driveSession09_()},followRedirects:false,muteHttpExceptions:true});
+      if(res.getResponseCode()===200&&res.getBlob().getContentType().startsWith('image/'))return Utilities.base64Encode(res.getContent());
+    }catch(_){}
+  }
   const response=UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(file.id)+'?alt=media',{
     headers:{Authorization:'Bearer '+driveSession09_()},followRedirects:false
   });
@@ -420,10 +427,10 @@ function base26_(r){
  const safe=v=>String(v||'').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim().replace(/[. ]+$/,'').toUpperCase();
  return Array.from(safe(r.fields[0])||'SENSE TÍTOL').slice(0,145).join('')+' ['+(safe(r.fields[1]).slice(0,32)||'SENSE FORMAT')+']';
 }
-function resolve26_(dir,key){
+function resolve26_(dir,key,preview=false){
  if(!/^f[a-f0-9]{24}-[a-zA-Z0-9]{16}\.jpg$/.test(key))throw Error('Referència incorrecta.');
  const q="trashed = false and (('"+dir+"' in parents and name = '"+key+"') or (appProperties has { key='filmKey' and value='"+key+"' } and appProperties has { key='filmRoot' and value='"+dir+"' }))";
- const res=files09_.list({q,fields:'nextPageToken,incompleteSearch,files('+meta26_+')',spaces:'drive',pageSize:3});
+ const res=files09_.list({q,fields:'nextPageToken,incompleteSearch,files('+meta26_+(preview?',thumbnailLink':'')+')',spaces:'drive',pageSize:3});
  if(res.incompleteSearch||res.nextPageToken||res.files.length>1)throw Error('Referència ambigua o cerca incompleta.');
  const f=res.files[0];
  if(f&&f.mimeType!=='image/jpeg')throw Error('El fitxer no és una foto.');
@@ -518,6 +525,14 @@ function publicRead_(q){
     ownerSession09_=cache.get('privateDrive09');
     if(!ownerSession09_)throw Error();
     const photo=q.view==='photo';
+    const picture=name=>{
+      if(q.size!=='480')return json({jpeg:readFilmotecaPhoto_(p,name)});
+      const k='thumb12:'+name,hit=cache.get(k);
+      if(hit)return json({jpeg:hit});
+      const jpeg=readFilmotecaPhoto_(p,name,true);
+      if(jpeg.length<95000)try{cache.put(k,jpeg,1800)}catch(_){}
+      return json({jpeg});
+    };
     if(!photo&&q.view!=='catalog')return json({error:'invalid'});
     const key='view1:'+q.id;
     if(photo&&(!UUID_RE_.test(q.id)&&!PHOTO_RE_.test(q.id)||!/^\d{1,3}$/.test(q.n)))return json({error:'invalid'});
@@ -526,18 +541,20 @@ function publicRead_(q){
       if(hit){
         const row=JSON.parse(hit),v=galleryVisibility09_(p,q.id),name=row.photos[Number(q.n)];
         if(!name||v.row||v.photos.includes(name))return json({error:'hidden'});
-        return json({jpeg:readFilmotecaPhoto_(p,name)});
+        return picture(name);
       }
     }
-    const out=[];
+    const out=[],index={},settings=photo?null:p.getProperties();
     for(const r of gallerySnapshotMap09_(p).values()){
       if(photo&&r.id!==q.id)continue;
-      const v=galleryVisibility09_(p,r.id),photos=r.photos.filter(n=>!v.photos.includes(n));
+      const v=photo?galleryVisibility09_(p,r.id):JSON.parse(settings['vis09:'+r.id]||'{"row":false,"photos":[]}'),photos=r.photos.filter(n=>!v.photos.includes(n));
       if(v.row||!photos.length||!r.fields[0].trim())continue;
-      if(photo){const name=photos[Number(q.n)];return name?json({jpeg:readFilmotecaPhoto_(p,name)}):json({error:'missing'})}
-      cache.put('view1:'+r.id,JSON.stringify({photos}),60);
-      out.push({id:r.id,title:r.fields[0],format:r.fields[1],actors:r.fields[2],updated:r.updated,total:photos.length});
+      if(photo){const name=photos[Number(q.n)];return name?picture(name):json({error:'missing'})}
+      index['view1:'+r.id]=JSON.stringify({photos});
+      const spine=Array.isArray(r.roles)&&r.roles.length===r.photos.length?r.roles.indexOf('Llom'):r.photos.length===3?1:-1;
+      out.push({id:r.id,title:r.fields[0],format:r.fields[1],actors:r.fields[2],spineIndex:photos.indexOf(r.photos[spine]),updated:r.updated,total:photos.length});
     }
+    if(!photo&&out.length)try{cache.putAll(index,60)}catch(_){}
     return photo?json({error:'missing'}):json({rows:out});
   }catch(e){return json({error:'unavailable'})}finally{ownerSession09_=null}
 }
