@@ -71,6 +71,8 @@ async function makeThumb(row,n,key){
 }
 function thumb(row,role,urgent,target){
   const n=role==='spine'?spineIndex(row):0,key=keyFor(row,n);
+  // Els lloms preparats arriben amb el catàleg, sense una petició per caixa.
+  if(role==='spine'&&prepared.has(key))return Promise.resolve(prepared.get(key));
   let entry=cache.get(key);
   if(!entry){
     const targets=new Set();
@@ -108,7 +110,26 @@ function spineIndex(r){
   return Number.isSafeInteger(r.spineIndex)&&r.spineIndex>0&&r.spineIndex<r.total?r.spineIndex:-1;
 }
 function hasSpine(r){return spineIndex(r)>0}
-const catalogKey='filmoteca-public-12';
+const catalogKey='filmoteca-public-13';
+const prepared=new Map();
+let revision='',savedBook=null;
+function installBook({rows,spines,rev}){
+  prepared.clear();
+  revision=typeof rev==='string'?rev:'';
+  for(const row of rows){
+    const jpeg=spines?.[row.id];
+    if(hasSpine(row)&&typeof jpeg==='string'&&jpeg.length<64000&&/^[a-zA-Z0-9+/]+={0,2}$/.test(jpeg)){
+      prepared.set(keyFor(row,spineIndex(row)),{src:'data:image/jpeg;base64,'+jpeg});
+    }
+  }
+  display(rows);
+}
+function saveBook(book){
+  try{localStorage.setItem(catalogKey,JSON.stringify({...book,time:Date.now()}))}
+  catch{
+    try{localStorage.setItem(catalogKey,JSON.stringify({rows:book.rows,time:Date.now()}))}catch{}
+  }
+}
 let current=null;
 function validRows(rows){
   return Array.isArray(rows)&&rows.every(r=>r&&typeof r.id==='string'&&typeof r.title==='string'&&r.title.trim()&&Number.isSafeInteger(r.total)&&r.total>0);
@@ -120,16 +141,33 @@ function display(rows){
   current=rows;
   controller=window.FilmotecaView11.init(root,rows,{hasSpine,thumb,palette,open:openCard,message:()=>msg},state);
 }
-async function load(){
+async function load(force=false){
   byId('again').disabled=true;
   byId('catalogFeedback').textContent=msg=current?'Actualitzant el catàleg…':'Carregant el catàleg…';
   try{
-    const {rows}=await request({view:'catalog'});
-    if(!validRows(rows))throw Error('Catàleg no vàlid');
-    try{localStorage.setItem(catalogKey,JSON.stringify({time:Date.now(),rows}))}catch{}
+    const args={view:'catalog',spines:'1'};
+    if(force)args.refresh='1';
+    else if(revision)args.rev=revision;
+    const book=await request(args);
     msg='';
-    display(rows);
-    prune(rows);
+    if(book.same&&savedBook&&revision){
+      if(!current)installBook(savedBook);
+      saveBook(savedBook);
+      return;
+    }
+    if(!validRows(book.rows))throw Error('Catàleg no vàlid');
+    // La consulta directa no inclou lloms. Conserva els que encara corresponen a la fitxa.
+    if(!book.spines&&prepared.size){
+      book.spines={};
+      for(const row of book.rows){
+        const hit=prepared.get(keyFor(row,spineIndex(row)));
+        if(hit)book.spines[row.id]=hit.src.split(',')[1];
+      }
+    }
+    savedBook=book;
+    installBook(book);
+    saveBook(book);
+    prune(book.rows);
   }catch{
     msg=current?'No s’ha pogut actualitzar. Es mostra la còpia local.':'No s’ha pogut llegir el catàleg. Prem Actualitza el catàleg.';
     if(!current)display([]);
@@ -139,9 +177,13 @@ async function load(){
   }
 }
 try{
+  localStorage.removeItem('filmoteca-public-12');
   const saved=JSON.parse(localStorage.getItem(catalogKey));
-  if(saved&&Date.now()-saved.time<300000&&validRows(saved.rows))display(saved.rows);
-  else localStorage.removeItem(catalogKey);
+  if(saved&&validRows(saved.rows)&&Date.now()-saved.time<7*86400000){
+    savedBook=saved;
+    if(Date.now()-saved.time<300000)installBook(saved);
+    else if(typeof saved.rev==='string')revision=saved.rev;
+  }else localStorage.removeItem(catalogKey);
 }catch{}
-byId('again').onclick=load;
+byId('again').onclick=()=>load(true);
 load();

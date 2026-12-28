@@ -2,9 +2,13 @@
 
 ## Catàleg públic
 
-GitHub Pages serveix els tres fitxers de `docs/`. El catàleg públic consulta la versió 36 de Google Apps Script sense credencials. Mostra una selecció inicial de 60 pel·lícules a la prestatgeria i 30 fitxes a la graella. La selecció es conserva durant la sessió de la pestanya.
+GitHub Pages serveix els tres fitxers de `docs/`. El catàleg públic consulta la versió 37 de Google Apps Script sense credencials. Mostra una selecció inicial de 60 pel·lícules a la prestatgeria i 30 fitxes a la graella. La selecció es conserva durant la sessió de la pestanya.
 
-El navegador reutilitza el catàleg públic durant cinc minuts mentre el torna a consultar. Les miniatures es poden reutilitzar durant set dies i es descarten quan canvia la versió de la fitxa o la llista visible. La navegació demana `view=photo&size=480` amb un màxim de tres lectures simultànies. Si Drive no té miniatura, el servidor torna la foto i el navegador la redueix. La galeria demana els originals. No es desen fotos ni dades del registre al repositori.
+L’activador existent `processaFilmoteca` comprova cada minut les versions dels registres i la visibilitat. Prepara les miniatures dels lloms reals en lots de 24 i desa el conjunt en un únic fitxer auxiliar del Drive de dades, `Filmoteca - Catàleg i lloms (cau).json`. No comparteix el fitxer. Els lloms sense fotografia es dibuixen amb CSS a partir de la fitxa.
+
+Amb `view=catalog&spines=1` es reben les fitxes i els lloms en una sola resposta. La vista pública exclou l’índex intern de fotografies. Si Google expulsa la còpia temporal, el servidor recupera el fitxer i en comprova la integritat. Si canvia la visibilitat, la comprovació té més de tres minuts o falla la lectura, consulta el registre directament. El botó «Actualitza el catàleg» també força la consulta directa.
+
+El navegador mostra la còpia local durant cinc minuts mentre valida la revisió. Passat aquest termini cal que el servidor la confirmi abans de mostrar-la. La còpia es pot reutilitzar fins a set dies. Les miniatures que falten es demanen amb `view=photo&size=480` amb un màxim de tres lectures simultànies. La galeria demana els originals. No es desen fotos ni dades del registre al repositori.
 
 Per mantenir les dues implementacions separades, conserva l’URL privada de gestió i l’URL pública de consulta. La segona s’executa com a desplegador amb accés anònim. La ruta `view=catalog` retorna els camps públics i `view=photo` resol una foto visible per fitxa i posició. L’accés a l’estudi requereix una identitat autoritzada. La lectura depèn de l’activador del compte d’emmagatzematge. Si es canvia l’URL pública, cal actualitzar `endpoint` a `docs/catalog.js`. Executa també `node public.cjs` des de `apps-script` per comprovar les restriccions de consulta.
 

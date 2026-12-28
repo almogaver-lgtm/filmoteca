@@ -262,6 +262,7 @@ function processaFilmoteca(){
   if(Session.getEffectiveUser().getEmail().trim().toLowerCase()!==STORAGE25_)throw Error('Compte incorrecte');
   const cache=CacheService.getScriptCache();
   cache.put('privateDrive09',ScriptApp.getOAuthToken(),300);
+  try{warm13_(PropertiesService.getScriptProperties(),cache)}catch(_){console.warn('No s’ha pogut preparar la prestatgeria.')}
 }
 let ownerSession09_;
 function driveSession09_(){
@@ -535,6 +536,12 @@ function publicRead_(q){
       return json({jpeg});
     };
     if(!photo&&q.view!=='catalog')return json({error:'invalid'});
+    if(!photo&&q.refresh!=='1'){
+      try{
+        const ready=ready13_(cache,p.getProperties(),q);
+        if(ready)return json(ready);
+      }catch(_){}
+    }
     const key='view1:'+q.id;
     if(photo&&(!UUID_RE_.test(q.id)&&!PHOTO_RE_.test(q.id)||!/^\d{1,3}$/.test(q.n)))return json({error:'invalid'});
     if(photo){
@@ -558,4 +565,111 @@ function publicRead_(q){
     if(!photo&&out.length)try{cache.putAll(index,60)}catch(_){}
     return photo?json({error:'missing'}):json({rows:out});
   }catch(e){return json({error:'unavailable'})}finally{ownerSession09_=null}
+}
+
+// Catàleg i lloms preparats pel compte de dades. El fitxer auxiliar no es comparteix.
+function fingerprint13_(text){
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,text,Utilities.Charset.UTF_8));
+}
+function visibility13_(settings){
+  const keys=Object.keys(settings).filter(k=>k.startsWith('vis09:')).sort();
+  return fingerprint13_(JSON.stringify(keys.map(k=>[k,settings[k]])));
+}
+function store13_(cache,key,body){
+  const chunks={};
+  for(let i=0;i<body.length;i+=20000)chunks[key+':'+i]=body.slice(i,i+20000);
+  try{cache.putAll(chunks,21600)}catch(_){}
+}
+function read13_(cache,meta){
+  const keys=[];
+  for(let i=0;i<meta.length;i+=20000)keys.push(meta.rev+':'+i);
+  try{
+    const hits=cache.getAll(keys);
+    if(keys.length&&keys.every(k=>hits[k]))return JSON.parse(keys.map(k=>hits[k]).join(''));
+  }catch(_){}
+  const text=readText_(meta.file);
+  if(fingerprint13_(text)!==meta.rev)throw Error('Índex pendent de renovar.');
+  store13_(cache,meta.rev,text);
+  return JSON.parse(text);
+}
+function ready13_(cache,settings,q){
+  const meta=JSON.parse(settings.shelf13||'null');
+  if(!meta||Date.now()-meta.checked>180000||meta.visibility!==visibility13_(settings))return null;
+  if(q.spines==='1'&&q.rev===meta.rev)return {same:true};
+  const book=read13_(cache,meta);
+  try{cache.putAll(book.index,180)}catch(_){}
+  return q.spines==='1'?{rows:book.rows,spines:book.spines,rev:meta.rev}:{rows:book.rows};
+}
+function build13_(p,settings,previous){
+  const rows=[],index={},spines={},missing=[];
+  for(const r of gallerySnapshotMap09_(p).values()){
+    const v=JSON.parse(settings['vis09:'+r.id]||'{"row":false,"photos":[]}');
+    const photos=r.photos.filter(n=>!v.photos.includes(n));
+    if(v.row||!photos.length||!r.fields[0].trim())continue;
+    const i=Array.isArray(r.roles)&&r.roles.length===r.photos.length?r.roles.indexOf('Llom'):r.photos.length===3?1:-1;
+    const spineIndex=photos.indexOf(r.photos[i]),key='view1:'+r.id;
+    rows.push({id:r.id,title:r.fields[0],format:r.fields[1],actors:r.fields[2],spineIndex,updated:r.updated,total:photos.length});
+    index[key]=JSON.stringify({photos});
+    if(spineIndex<=0)continue;
+    const name=photos[spineIndex],prior=previous&&previous.index[key];
+    if(prior&&previous.spines[r.id]&&JSON.parse(prior).photos[spineIndex]===name)spines[r.id]=previous.spines[r.id];
+    else missing.push([r.id,name]);
+  }
+  return {rows,index,spines,missing};
+}
+function previews13_(root,book){
+  const queue=book.missing.splice(0,24),jobs=[],ids=[];
+  const dir=unique_(root,'Fotos');
+  if(!dir)throw Error('Falten les fotos.');
+  for(const [id,name] of queue){
+    try{
+      const file=resolve26_(dir.id,name,true);
+      if(!/^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(file?.thumbnailLink||''))continue;
+      jobs.push({url:file.thumbnailLink.replace(/=s[0-9]+$/,'=s480'),headers:{Authorization:'Bearer '+driveSession09_()},followRedirects:false,muteHttpExceptions:true});
+      ids.push(id);
+    }catch(_){}
+  }
+  if(jobs.length)UrlFetchApp.fetchAll(jobs).forEach((res,i)=>{
+    if(res.getResponseCode()!==200||!res.getBlob().getContentType().startsWith('image/'))return;
+    const jpeg=Utilities.base64Encode(res.getContent());
+    if(jpeg.length&&jpeg.length<64000)book.spines[ids[i]]=jpeg;
+  });
+  for(const pair of queue)if(!book.spines[pair[0]])book.missing.push(pair);
+}
+function warm13_(p,cache){
+  const settings=p.getProperties(),root=settings.FILMOTECA_FOLDER;
+  const meta=JSON.parse(settings.shelf13||'null'),now=Date.now();
+  const visibility=visibility13_(settings);
+  const dir=unique_(root,'Estat del registre');
+  if(!dir)return;
+  const files=list_(dir.id).filter(f=>/^[a-f0-9-]{36}\.json$/.test(f.name));
+  if(!files.length||files.some(f=>!f.version))return;
+  const source=fingerprint13_(JSON.stringify(files.map(f=>[f.id,f.version]).sort())+visibility);
+  const unchanged=meta&&meta.source===source;
+  if(unchanged&&(!meta.pending||meta.retry>now)&&now-meta.saved<5*3600000){
+    p.setProperty('shelf13',JSON.stringify({...meta,checked:now}));
+    return;
+  }
+  let previous=null;
+  if(meta)try{previous=read13_(cache,meta)}catch(_){}
+  const book=unchanged&&previous?previous:build13_(p,settings,previous);
+  const before=book.missing.length;
+  if(before)previews13_(root,book);
+  if(visibility!==visibility13_(p.getProperties()))return;
+  const text=JSON.stringify(book),rev=fingerprint13_(text);
+  let file=meta?.file;
+  if(!previous||rev!==meta.rev){
+    if(file&&!previous){
+      const info=driveReq09_(api26_+'/'+encodeURIComponent(file)+'?fields=parents,trashed,mimeType');
+      if(info.trashed||!info.parents?.includes(root)||info.mimeType!=='application/json')file=null;
+    }
+    const name='Filmoteca - Catàleg i lloms (cau).json';
+    const blob=Utilities.newBlob(text,'application/json',name);
+    if(file)files09_.update({},file,blob);
+    else file=files09_.create({name,parents:[root],mimeType:'application/json'},blob).id;
+  }
+  store13_(cache,rev,text);
+  const pending=book.missing.length;
+  p.setProperty('shelf13',JSON.stringify({file,source,visibility,rev,length:text.length,pending,
+    retry:pending&&before===pending&&pending<=24?now+1800000:0,checked:now,saved:now}));
 }
