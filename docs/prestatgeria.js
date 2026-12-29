@@ -49,8 +49,8 @@ function init(root,films,options={}){
    while(cursor<list.length){
     const f=list[cursor],fmt=f.format==='DVD'?'DVD':'VHS',n=hash(f.id),spec=SIZE[fmt];
     const w=(spec.w+(fmt==='VHS'?n%3:0))*u,h=(spec.h-(fmt==='VHS'?(n>>3)%8:0))*u;
-    const gap=items.length?(.4+(n%4)*.3):0;
-    const leanSpace=h*Math.sin(angle*Math.PI/180)+1;
+    const gap=items.length?(4+(n%3)):0;
+    const leanSpace=Math.ceil(h*Math.sin(angle*Math.PI/180)+w*(1-Math.cos(angle*Math.PI/180)))+4;
     if(items.length&&(used+gap+w>target||used+gap+w+leanSpace>available-3))break;
     items.push({f,w,h,gap});used+=gap+w;cursor++;
    }
@@ -62,11 +62,11 @@ function init(root,films,options={}){
    const last=items[items.length-1],prev=items[items.length-2];
    // The outer case's upper edge meets the neighbour while its base remains on the shelf.
    const tilt=items.length>1&&ri%5!==3?angle:0;
-   const contact=tilt?Math.max(0,Math.min(last.h,prev.h)*Math.sin(tilt*Math.PI/180)-1):0;
+   const contact=tilt?Math.ceil(last.h*Math.sin(tilt*Math.PI/180)+last.w*(1-Math.cos(tilt*Math.PI/180)))+3:0;
    const lean=tilt>0&&used+contact<=available-3;
    items.forEach(({f,gap},i)=>{
     const {slot}=make(f),first=i===0,end=i===items.length-1;
-    const z=Math.min(i,items.length-1-i)+1;slot.style.zIndex=z;
+    const z=Math.min(i,items.length-1-i)+1;slot.style.zIndex=z;slot.style.setProperty('--z','0px');
     slot.style.setProperty('--space-before',(gap+(end&&lean?contact:0))+'px');
     slot.style.setProperty('--lean','0deg');
     if(first)slot.classList.add('fm-wall');
@@ -150,11 +150,19 @@ function init(root,rows,io,state={}){
  function image(target,row,role='cover',urgent=false){
    const img=make('img');
    img.alt='';img.decoding='async';img.width=200;img.height=300;target.append(img);
+   target.dataset.imageState='loading';
+   const fail=()=>{if(img.isConnected){target.dataset.imageState='error';target.title='Imatge no disponible. Obre la fitxa per tornar a provar.'}};
+   img.addEventListener('load',()=>{if(img.naturalWidth){target.dataset.imageState='ready';target.removeAttribute('title')}else fail()});
+   img.addEventListener('error',fail);
    defer(img,priority=>{
+     if(disposed||!img.isConnected)return;
+     target.dataset.imageState='loading';
      io.thumb(row,role,priority,img).then(value=>{
-       if(img.isConnected&&value?.src)img.src=value.src;
+       if(!img.isConnected)return;
+       if(value?.src){img.src=value.src;if(img.complete&&img.naturalWidth)target.dataset.imageState='ready'}else fail();
      }).catch(error=>{
-       if(!disposed&&img.isConnected&&error.name==='AbortError')lazy.observe(img);
+       if(disposed||!img.isConnected)return;
+       if(error.name==='AbortError'){lazy.observe(img);return}fail();
      });
    },urgent);
    return img;
