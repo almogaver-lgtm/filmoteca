@@ -146,7 +146,7 @@ function init(root,rows,io,state={}){
  let view=state.view||(()=>{try{const v=localStorage.getItem('filmoteca-view11');if(v==='shelf'||v==='carousel')return v}catch{}return innerWidth<=700?'carousel':'shelf'})();
  let list=[],slides=[],pos=0,raf=0,drag=null,suppressUntil=0,visible=state.visible||30,shelfAll=!!state.shelfAll,randomIds=state.randomIds||[],shelfComponent=null,shelfMount=null,lastShelfKey='',lastGridKey='',lastGridLimit=0,disposed=false;
  const lazy=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){lazy.unobserve(e.target);const job=e.target.__filmLoad11;if(job&&e.target.isConnected)job(false)}},{rootMargin:'36px'});
- function defer(target,job,urgent=false){target.__filmLoad11=job;if(urgent)job(true);else lazy.observe(target)}
+ function defer(target,job,urgent=false){target.__filmLoad11=job;if(urgent){Promise.resolve().then(()=>{if(disposed)return;if(target.isConnected)job(true);else lazy.observe(target)})}else lazy.observe(target)}
  function image(target,row,role='cover',urgent=false){
    const img=make('img');
    img.alt='';img.decoding='async';img.width=200;img.height=300;target.append(img);
